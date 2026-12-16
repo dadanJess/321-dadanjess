@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>321 後勤後台</title>
+<style>
+:root{--bg:#f7f3ec;--card:#fff;--ink:#2b2620;--muted:#7a7264;--accent:#a63d2a;--line:#e5ddd0;--red:#c0392b;--green:#3d7a4a}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:76px}
+header{padding:16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+main{padding:14px;max-width:860px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .num{font-size:28px;font-weight:700}.card .lab{color:var(--muted);font-size:13px}
+.card.alert .num{color:var(--red)}
+button{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:9px 16px;font-size:14px;cursor:pointer}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.small{padding:5px 12px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.item h3{margin:0 0 4px;font-size:16px}.meta{color:var(--muted);font-size:13px;line-height:1.6}
+.tag{display:inline-block;background:#f0e8da;border-radius:999px;padding:1px 10px;font-size:12px;margin-left:6px}
+.tag.red{background:#f9e2de;color:var(--red)}.tag.green{background:#e2efe4;color:var(--green)}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;overflow-x:auto;z-index:5}
+nav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:10px 4px;font-size:12px;white-space:nowrap}
+nav button.on{color:var(--accent);font-weight:700}
+dialog{border:0;border-radius:16px;padding:20px;width:min(94vw,520px);max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
+th,td{border:1px solid var(--line);padding:7px;text-align:left;vertical-align:top}
+th{background:#f0e8da}.empty{color:var(--muted);text-align:center;padding:28px 0}
+.folder{cursor:pointer}.folder:hover{border-color:var(--accent)}
+h2{font-size:18px;margin:6px 0}
+</style>
+</head>
+<body>
+<header><h1>321 後勤後台</h1><p>321巷藝術聚落・維運管理（資料存於本機瀏覽器）</p></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"><form method="dialog" id="form"></form></dialog>
+<script>
+const KEY='321-backend-v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{defects:[],supplies:[],lost:[],rentals:[],daily:[],compliance:{dengue:[],hanta:[],maintenance:[]}};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tab='home', folder=null;
+
+const MODULES={
+ defects:{title:'缺失記錄',fields:[['location','缺失地點','text'],['category','類別','select',['環境','設備','建築','消防','其他']],['desc','缺失說明','textarea'],['priority','優先級','select',['一般','重要','緊急']],['owner','負責人','text'],['found','發現日期','date'],['due','預計改善日期','date'],['fixed','驗收日期','date'],['status','狀態','select',['待改善','改善中','待驗收','已改善']]],head:r=>r.location||'（未填地點）',meta:r=>[r.category,r.priority,r.desc,'負責人：'+(r.owner||'-'),'發現：'+(r.found||'-')+'／預計改善：'+(r.due||'-')+'／驗收：'+(r.fixed||'-')]},
+ supplies:{title:'備品盤點',fields:[['name','備品名稱','text'],['qty','數量','number'],['safe','安全庫存','number'],['unit','單位','text'],['place','存放位置','text'],['note','備註','text']],head:r=>r.name,meta:r=>[`數量 ${r.qty||0} ${r.unit||''}（安全庫存 ${r.safe||0}）`,r.place,r.note]},
+ lost:{title:'遺失物',fields:[['name','物品名稱','text'],['foundDate','拾獲日期','date'],['foundPlace','拾獲地點','text'],['storage','保管位置','text'],['status','狀態','select',['保管中','已通知','已歸還','已銷毀']],['note','備註','text']],head:r=>r.name,meta:r=>[r.foundDate,r.foundPlace,'保管：'+(r.storage||'-'),r.note]},
+ rentals:{title:'租借品',fields:[['name','物品名稱','text'],['code','編號','text'],['borrower','借用人','text'],['out','借出日期','date'],['due','預計歸還','date'],['back','歸還日期','date'],['status','狀態','select',['可借用','借出中','維修中']]],head:r=>r.name,meta:r=>[r.code,'借用人：'+(r.borrower||'-'),'借出：'+(r.out||'-')+'／預計歸還：'+(r.due||'-')+'／歸還：'+(r.back||'-')]},
+ daily:{title:'每日工作記錄表',fields:[['date','日期','date'],['item','工作項目','text'],['category','類別','select',['巡檢','清潔','維修','行政','活動支援','其他']],['place','地點','text'],['result','處理情形','textarea'],['status','狀態','select',['已完成','進行中','待處理']]],head:r=>r.item,meta:r=>[r.date,r.category,r.place,r.result]}
+};
+const FOLDERS={
+ dengue:{title:'登革熱防治',desc:'臺南市登革熱病媒蚊孳生源自我檢查表（30項）＋321巷登革熱孳清成果數量每週自主檢查表。重點：巡、倒、清、刷，清除積水容器，儲水容器每週刷洗。',
+  items:['空瓶、空罐','陶甕、水缸','杯子、碟子、盤子、碗','鍋、壺','保麗龍／塑膠製品、免洗餐具','桶子','椰子殼','廢輪胎、廢安全帽','屋簷排水管、帆布、遮雨棚','廢棄冰箱、洗衣機、馬桶、水族箱','未加蓋水塔','未使用冷氣、冷卻水塔、冷飲櫃','大型儲水桶加蓋／細紗網','寵物水盤、家禽飲水槽','積水地下室','地下室集水井','自來水表、瓦斯表','門外信箱','燒金紙桶子','雨鞋、雨衣','天然積水容器（樹洞等）','旗座水泥樁、可積水水管','假山水池、冷氣滴水','水溝積水孑孓','其他容器或雜物','花盤、花瓶、插水生植物容器','澆花灑水桶、花盆底盤','貯水容器','冰箱／烘碗機／開飲機底盤','其他（單位內）']},
+ hanta:{title:'漢他病毒防治',desc:'臺南市漢他病毒防治環境巡檢紀錄表。防鼠三不：不讓鼠來、不讓鼠住、不讓鼠吃。發現鼠糞先戴口罩手套、通風、漂白水1:9稀釋潑灑靜置5分鐘再清理，不可乾掃。',
+  items:['辦公及茶水區：垃圾桶加蓋','辦公及茶水區：每日刷洗流理台清除食餘','辦公及茶水區：發現鼠糞、鼠尿漬或鼠跡','檔案與儲藏間：物品整齊堆置','檔案與儲藏間：發現鼠糞、鼠尿漬或鼠跡','天花板／層板：發現鼠糞、鼠尿漬或鼠跡','建築物結構孔洞：裂縫或鼠洞','地下室死角：門窗、紗窗破損','地下室死角：排水管、管道間破損','地下室死角：回收物、雜物堆積','廁所與工具間：垃圾桶加蓋','室外垃圾桶：加蓋、清理散落食餘','排水溝與側溝：加裝小於1公分金屬網','花圃與草叢：定期修剪','花圃與草叢：地面鼠洞','戶外存放區：堆放雜物、報廢品','屋頂天溝：定期清理','牆基與通風口：裂縫','其他']},
+ maintenance:{title:'保養工作紀錄',desc:'原日軍步兵第二聯隊官舍群管理維護計畫：每月／每年保養工作紀錄。異常標示位置並通知主管機關。',
+  items:['周邊雜草修剪清除','周邊樹木巡視修剪','排水溝、陰井雜污物清理','屋面天溝落葉清理','地坪及壁面青苔污物清理','建築物植生物清除','建築外觀檢視','用電、照明、空調設備檢視','警報廣播設備查看','緊急照明燈、避難方向指示燈','滅火器數量、位置檢查','無障礙設備檢查','建築整體結構安全評估','漏水與泛潮觀察','牆體風化、裂縫劣化','木構件生物危害檢測','配電系統檢查','消防設備保養檢修','水塔或蓄水池清洗保養','備用發電機檢修','消防泵浦試運轉','陰井抽水馬達試運轉','自衛消防編組演練（每半年）']}
+};
+
+function overdue(r){return r.status!=='已改善'&&r.due&&r.due<today()}
+function rentalOverdue(r){return r.status==='借出中'&&!r.back&&r.due&&r.due<today()}
+function lowStock(r){return Number(r.qty||0)<=Number(r.safe||0)}
+function tag(t,cls){return `<span class="tag ${cls||''}">${esc(t)}</span>`}
+
+function render(){
+ const app=document.getElementById('app');
+ document.getElementById('nav').innerHTML=[['home','總覽'],['defects','缺失'],['supplies','備品'],['lost','遺失物'],['rentals','租借'],['daily','每日工作'],['compliance','文化局備查']]
+  .map(([k,v])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
+ if(tab==='home'){
+  const d=db.defects;
+  const cards=[['待改善缺失',d.filter(r=>r.status==='待改善').length,1],['改善中缺失',d.filter(r=>r.status==='改善中').length,0],
+   ['逾期未改善',d.filter(overdue).length,1],['低庫存備品',db.supplies.filter(lowStock).length,1],
+   ['保管中遺失物',db.lost.filter(r=>r.status==='保管中').length,0],['逾期租借',db.rentals.filter(rentalOverdue).length,1]];
+  app.innerHTML=`<h2>總覽儀表板</h2><div class="grid">${cards.map(c=>`<div class="card ${c[2]&&c[1]?'alert':''}"><div class="num">${c[1]}</div><div class="lab">${c[0]}</div></div>`).join('')}</div>
+  <p class="meta" style="margin-top:14px">點下方分頁開始記錄。所有資料只存在這台裝置的瀏覽器，換裝置前請先匯出 CSV 備份。</p>`;
+ } else if(tab==='compliance'){ renderCompliance(app); }
+ else if(tab==='daily'){ renderDaily(app); }
+ else renderModule(app,tab);
+}
+function go(k){tab=k;folder=null;render()}
+
+function renderModule(app,key){
+ const m=MODULES[key],rows=db[key];
+ app.innerHTML=`<h2>${m.title}</h2><div class="row"><button onclick="editRow('${key}')">＋ 新增</button>
+ <button class="ghost" onclick="exportCSV('${key}')">匯出 CSV</button></div>`+
+ (rows.length?rows.map(r=>`<div class="item"><h3>${esc(m.head(r))}${r.status?tag(r.status,r.status==='已改善'||r.status==='已歸還'?'green':''):''}
+ ${key==='defects'&&overdue(r)?tag('逾期','red'):''}${key==='rentals'&&rentalOverdue(r)?tag('逾期未歸還','red'):''}${key==='supplies'&&lowStock(r)?tag('低庫存','red'):''}</h3>
+ <div class="meta">${m.meta(r).filter(Boolean).map(esc).join('<br>')}</div>
+ <div class="row">${key==='supplies'?`<button class="small ghost" onclick="adjust('${r.id}',1)">＋1</button><button class="small ghost" onclick="adjust('${r.id}',-1)">－1</button>`:''}
+ <button class="small ghost" onclick="editRow('${key}','${r.id}')">編輯</button>
+ <button class="small ghost" onclick="delRow('${key}','${r.id}')">刪除</button></div></div>`).join('')
+ :'<div class="empty">尚無紀錄，點「新增」開始。</div>');
+}
+function adjust(id,d){const r=db.supplies.find(x=>x.id===id);r.qty=Math.max(0,Number(r.qty||0)+d);save();render()}
+
+function weekRange(dateStr){
+ const d=new Date((dateStr||today())+'T00:00:00');const day=(d.getDay()+6)%7;
+ const mon=new Date(d);mon.setDate(d.getDate()-day);const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+ const f=x=>x.toISOString().slice(0,10);return[f(mon),f(sun)];
+}
+function renderDaily(app){
+ const rows=[...db.daily].sort((a,b)=>a.date<b.date?-1:1);
+ const [mon,sun]=weekRange(today());
+ const week=rows.filter(r=>r.date>=mon&&r.date<=sun);
+ const byDate={};week.forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r)});
+ app.innerHTML=`<h2>每日工作記錄表</h2><div class="row"><button onclick="editRow('daily')">＋ 新增今日工作</button>
+ <button class="ghost" onclick="exportCSV('daily')">匯出 CSV</button></div>
+ ${rows.length?`<table><tr><th>日期</th><th>工作項目</th><th>類別</th><th>地點</th><th>處理情形</th><th>狀態</th><th></th></tr>
+ ${rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.item)}</td><td>${esc(r.category)}</td><td>${esc(r.place)}</td><td>${esc(r.result)}</td><td>${esc(r.status)}</td>
+ <td><button class="small ghost" onclick="editRow('daily','${r.id}')">編輯</button> <button class="small ghost" onclick="delRow('daily','${r.id}')">刪除</button></td></tr>`).join('')}</table>`
+ :'<div class="empty">尚無紀錄。</div>'}
+ <h2 style="margin-top:22px">週工作表（${mon} ～ ${sun}）</h2>
+ <p class="meta">本週共 ${week.length} 項，已完成 ${week.filter(r=>r.status==='已完成').length} 項。</p>
+ ${Object.keys(byDate).sort().map(dt=>`<div class="item"><h3>${dt}</h3><div class="meta">${byDate[dt].map(r=>`・${esc(r.item)}（${esc(r.category)}／${esc(r.place||'-')}）${esc(r.result||'')}［${esc(r.status)}］`).join('<br>')}</div></div>`).join('')||'<div class="empty">本週尚無工作紀錄。</div>'}`;
+}
+
+function renderCompliance(app){
+ if(!folder){
+  app.innerHTML=`<h2>文化局備查</h2><div class="grid">${Object.entries(FOLDERS).map(([k,f])=>
+   `<div class="card folder" onclick="folder='${k}';render()"><div class="num" style="font-size:20px">📁 ${f.title}</div>
+    <div class="lab">${db.compliance[k].length} 筆紀錄</div></div>`).join('')}</div>`;
+  return;
+ }
+ const f=FOLDERS[folder],rows=db.compliance[folder];
+ app.innerHTML=`<div class="row"><button class="ghost small" onclick="folder=null;render()">← 資料夾</button></div>
+ <h2>${f.title}</h2><p class="meta">${esc(f.desc)}</p>
+ <div class="row"><button onclick="editCompliance()">＋ 新增巡檢紀錄</button>
+ <button class="ghost" onclick="exportCompliance()">匯出 CSV</button></div>
+ ${rows.length?rows.map(r=>`<div class="item"><h3>${esc(r.date)}${tag(r.status,r.status==='已完成'?'green':'')}</h3>
+ <div class="meta">檢查人員：${esc(r.inspector||'-')}<br>有：${(r.yes||[]).map(esc).join('、')||'無'}<br>${esc(r.note||'')}</div>
+ <div class="row"><button class="small ghost" onclick="delCompliance('${r.id}')">刪除</button></div></div>`).join('')
+ :'<div class="empty">尚無紀錄。</div>'}
+ <h2 style="margin-top:20px">檢查項目清單</h2><div class="card"><div class="meta">${f.items.map((i,n)=>`${n+1}. ${esc(i)}`).join('<br>')}</div></div>`;
+}
+
+function openForm(html,onSubmit){
+ const dlg=document.getElementById('dlg'),form=document.getElementById('form');
+ form.innerHTML=html+`<div class="row"><button type="submit">儲存</button>
+ <button type="button" class="ghost" onclick="document.getElementById('dlg').close()">取消</button></div>`;
+ form.onsubmit=e=>{e.preventDefault();onSubmit(new FormData(form));dlg.close();save();render()};
+ dlg.showModal();
+}
+function editRow(key,id){
+ const m=MODULES[key],r=db[key].find(x=>x.id===id)||{};
+ openForm(`<h2>${id?'編輯':'新增'}${m.title}</h2>`+m.fields.map(([name,label,type,opts])=>{
+  const v=r[name]??(type==='date'?today():'');
+  if(type==='select')return `<label>${label}</label><select name="${name}">${opts.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+  if(type==='textarea')return `<label>${label}</label><textarea name="${name}" rows="3">${esc(v)}</textarea>`;
+  return `<label>${label}</label><input name="${name}" type="${type}" value="${esc(v)}">`;
+ }).join(''),fd=>{
+  const obj={id:id||uid()};m.fields.forEach(([n])=>obj[n]=fd.get(n));
+  if(id)Object.assign(r,obj);else db[key].push(obj);
+ });
+}
+function delRow(key,id){if(confirm('確定刪除這筆紀錄？')){db[key]=db[key].filter(x=>x.id!==id);save();render()}}
+function editCompliance(){
+ const f=FOLDERS[folder];
+ openForm(`<h2>新增${f.title}巡檢紀錄</h2>
+ <label>檢查日期</label><input name="date" type="date" value="${today()}">
+ <label>檢查人員</label><input name="inspector" type="text">
+ <label>狀態</label><select name="status"><option>已完成</option><option>待處理</option></select>
+ <label>勾選「有」的項目（未勾視為無）</label>
+ ${f.items.map((i,n)=>`<label style="color:var(--ink)"><input type="checkbox" name="yes" value="${esc(i)}" style="width:auto"> ${n+1}. ${esc(i)}</label>`).join('')}
+ <label>備註／改善措施</label><textarea name="note" rows="3"></textarea>`,fd=>{
+  db.compliance[folder].push({id:uid(),date:fd.get('date'),inspector:fd.get('inspector'),status:fd.get('status'),yes:fd.getAll('yes'),note:fd.get('note')});
+ });
+}
+function delCompliance(id){if(confirm('確定刪除這筆紀錄？')){db.compliance[folder]=db.compliance[folder].filter(x=>x.id!==id);save();render()}}
+
+function download(name,text){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}));
+ a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+const csvCell=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+function exportCSV(key){
+ const m=MODULES[key],head=m.fields.map(f=>f[1]).join(',');
+ const lines=db[key].map(r=>m.fields.map(f=>csvCell(r[f[0]])).join(','));
+ download(`${m.title}_${today()}.csv`,[head,...lines].join('\n'));
+}
+function exportCompliance(){
+ const f=FOLDERS[folder];
+ const lines=db.compliance[folder].map(r=>[r.date,r.inspector,r.status,(r.yes||[]).join('、'),r.note].map(csvCell).join(','));
+ download(`${f.title}巡檢紀錄_${today()}.csv`,['日期,檢查人員,狀態,有（項目）,備註',...lines].join('\n'));
+}
+render();
+</script>
+</body>
+</html>
