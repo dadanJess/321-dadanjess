@@ -22,7 +22,7 @@ h2{font-size:19px;margin:4px 0 10px}h3.sec{font-size:16px;margin:20px 0 8px}
 #sidebar{width:210px;background:var(--sidebar);color:#e9e2d5;padding:18px 12px;flex:none;position:sticky;top:0;height:100vh}
 #sidebar .brand{font-size:18px;font-weight:700;padding:2px 8px 4px}
 #sidebar .brand-sub{font-size:12px;color:#b7ab95;padding:0 8px 14px;border-bottom:1px solid #453d31;margin-bottom:12px}
-#sidebar button{display:block;width:100%;text-align:left;background:none;color:#d8cfbc;padding:10px;border-radius:8px;font-size:15px}
+#sidebar button{display:block;width:100%;text-align:left;background:none;color:#d8cfbc;padding:14px 12px;border-radius:10px;font-size:17px;margin-bottom:4px}
 #sidebar button.on{background:var(--accent);color:#fff;font-weight:700}
 #main{flex:1;min-width:0}
 header{padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -30,10 +30,12 @@ header .t{font-weight:700;font-size:17px}header .u{font-size:13px;color:var(--mu
 main{padding:16px;max-width:980px;margin:0 auto}
 #bottomnav{display:none}
 @media(max-width:760px){
- #sidebar{display:none}body{padding-bottom:74px}
- #bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);overflow-x:auto;z-index:6}
- #bottomnav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:10px 4px;font-size:12px;white-space:nowrap}
- #bottomnav button.on{color:var(--accent);font-weight:700}
+ #sidebar{display:none}body{padding-bottom:92px}
+ #bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--line);overflow-x:auto;z-index:6;scrollbar-width:none}
+ #bottomnav::-webkit-scrollbar{display:none}
+ #bottomnav button{flex:1 0 auto;min-width:84px;min-height:68px;background:none;color:var(--muted);border-radius:0;padding:8px 10px;font-size:17px;font-weight:600;white-space:nowrap;line-height:1.25}
+ #bottomnav button .ic{display:block;font-size:20px;line-height:1.2}
+ #bottomnav button.on{color:#fff;background:var(--accent);font-weight:800}
 }
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
@@ -51,6 +53,8 @@ th{background:#f0e8da}.empty{color:var(--muted);text-align:center;padding:26px 0
 .folder{cursor:pointer}.folder:hover{border-color:var(--accent)}
 dialog{border:0;border-radius:14px;padding:20px;width:min(94vw,540px);max-height:90vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+details{margin-top:6px}details summary{cursor:pointer;color:var(--accent2);font-size:14px;padding:4px 0}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
 .notice{background:#fdf6e3;border:1px solid #ead9a8;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.7;margin:12px 0}
 #loginWrap{max-width:420px;margin:8vh auto;padding:16px}
 #loginWrap .card{padding:24px}
@@ -63,7 +67,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 const KEY='321-backend-v1', SKEY='321-backend-session';
 let db=JSON.parse(localStorage.getItem(KEY)||'null')||{};
 /* 資料遷移：保留舊版所有紀錄，補上新模組欄位 */
-['defects','supplies','lost','rentals','daily','users','activity'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
+['defects','supplies','lost','rentals','daily','users','activity','purchases'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
 if(!db.compliance)db.compliance={};
 ['dengue','hanta','maintenance'].forEach(k=>{if(!Array.isArray(db.compliance[k]))db.compliance[k]=[]});
 if(!db.users.length)db.users.push({id:'admin',name:'管理員',title:'系統管理員',role:'admin',contact:'',active:true,pinHash:null});
@@ -87,6 +91,11 @@ function can(act,key,row){
  if(r==='manager')return true; /* 主管：全部（含指派、驗收、匯出），除人員管理 */
  /* 人員：新增/更新自己的工作與缺失；其他模組僅查看 */
  if(r==='staff'){
+  if(key==='purchases'){
+   if(act==='create')return true;
+   if(act==='edit'||act==='delete')return !!row&&(row.createdBy===u.id||row.applicantId===u.id)&&(row.status==='待核准'||row.status==='退回');
+   return false; /* 核准/退回/採購狀態限主管以上 */
+  }
   if(key!=='daily'&&key!=='defects')return false;
   if(act==='create')return true;
   if(act==='edit'||act==='delete'||act==='status')return !!row&&(row.createdBy===u.id||row.workerId===u.id||row.ownerId===u.id);
@@ -112,7 +121,8 @@ const MODULES={
  supplies:{title:'備品盤點',fields:[['name','備品名稱','text'],['qty','數量','number'],['safe','安全庫存','number'],['unit','單位','text'],['place','存放位置','text'],['note','備註','text']],head:r=>r.name,meta:r=>[`數量 ${r.qty||0} ${r.unit||''}（安全庫存 ${r.safe||0}）`,r.place,r.note]},
  lost:{title:'遺失物',fields:[['name','物品名稱','text'],['foundDate','拾獲日期','date'],['foundPlace','拾獲地點','text'],['storage','保管位置','text'],['status','狀態','select',['保管中','已通知','已歸還','已銷毀']],['note','備註','text']],head:r=>r.name,meta:r=>[r.foundDate,r.foundPlace,'保管：'+(r.storage||'-'),r.note]},
  rentals:{title:'租借品',fields:[['name','物品名稱','text'],['code','編號','text'],['borrower','借用人','text'],['out','借出日期','date'],['due','預計歸還','date'],['back','歸還日期','date'],['status','狀態','select',['可借用','借出中','維修中']]],head:r=>r.name,meta:r=>[r.code,'借用人：'+(r.borrower||'-'),'借出：'+(r.out||'-')+'／預計歸還：'+(r.due||'-')+'／歸還：'+(r.back||'-')]},
- daily:{title:'每日工作記錄表',fields:[['date','日期','date'],['workerId','工作人員','user'],['item','工作項目','text'],['category','類別','select',['巡檢','清潔','維修','行政','活動支援','其他']],['place','地點','text'],['result','處理情形','textarea'],['status','狀態','select',['已完成','進行中','待處理']]],head:r=>r.item,meta:r=>[r.date,r.worker,r.category,r.place,r.result]}
+ daily:{title:'每日工作記錄表',fields:[['date','日期','date'],['workerId','工作人員','user'],['item','工作項目','text'],['detail','細項說明','textarea'],['category','類別','select',['巡檢','清潔','維修','行政','活動支援','請購','其他']],['place','地點','text'],['time','預計／實際時間','text'],['hours','工時（小時）','number'],['qty','數量','text'],['result','處理情形','textarea'],['improveNote','待改善原因／後續處理','textarea'],['status','狀態','select',['待處理','進行中','已完成','待改善']]],head:r=>r.item,meta:r=>[r.date,r.worker,r.category,r.place,r.detail,r.result,r.status==='待改善'&&r.improveNote?'待改善：'+r.improveNote:'']},
+ purchases:{title:'請購物品',fields:[['name','物品名稱','text'],['spec','規格','text'],['qty','數量','number'],['unit','單位','text'],['price','預估單價（元）','number'],['purpose','用途／地點','text'],['applicantId','申請人','user'],['urgency','急迫程度','select',['一般','急件','非常急']],['status','狀態','select',['待核准','已核准','已採購','已到貨','退回']],['note','備註','textarea']],head:r=>r.name,meta:r=>[r.spec,`數量 ${r.qty||0} ${r.unit||''} × 單價 ${r.price||0} 元＝總價 ${purchaseTotal(r)} 元`,r.purpose,'申請人：'+(r.applicant||'-'),r.urgency,r.note]}
 };
 const FOLDERS={
  dengue:{title:'登革熱防治',desc:'臺南市登革熱病媒蚊孳生源自我檢查表（30項）＋321巷登革熱孳清成果數量每週自主檢查表。重點：巡、倒、清、刷，清除積水容器，儲水容器每週刷洗。',
@@ -132,6 +142,27 @@ function weekRange(dateStr){
  const d=new Date((dateStr||today())+'T00:00:00');const day=(d.getDay()+6)%7;
  const mon=new Date(d);mon.setDate(d.getDate()-day);const sun=new Date(mon);sun.setDate(mon.getDate()+6);
  const f=x=>x.toISOString().slice(0,10);return[f(mon),f(sun)];
+}
+
+const purchaseTotal=r=>Math.round(Number(r.qty||0)*Number(r.price||0)*100)/100;
+const DAILY_CATS=['巡檢','清潔','維修','行政','活動支援','請購','其他'];
+const DAILY_STATUS=['待處理','進行中','已完成','待改善'];
+function computeWeekStats(rows,mon,sun,defects){
+ const week=rows.filter(r=>r.date>=mon&&r.date<=sun);
+ const byStatus={};DAILY_STATUS.forEach(x=>byStatus[x]=week.filter(r=>r.status===x).length);
+ const byCat=DAILY_CATS.map(c=>{const a=week.filter(r=>r.category===c);return{cat:c,total:a.length,done:a.filter(r=>r.status==='已完成').length,improve:a.filter(r=>r.status==='待改善').length}}).filter(x=>x.total);
+ const persons={};week.forEach(r=>{const n=r.worker||'未填';persons[n]=persons[n]||{name:n,total:0,done:0,improve:0};persons[n].total++;if(r.status==='已完成')persons[n].done++;if(r.status==='待改善')persons[n].improve++});
+ const days=[];for(let i=0;i<7;i++){const d=new Date(mon+'T00:00:00');d.setDate(d.getDate()+i);const ds=d.toISOString().slice(0,10);days.push({date:ds,total:week.filter(r=>r.date===ds).length,done:week.filter(r=>r.date===ds&&r.status==='已完成').length})}
+ const total=week.length,done=byStatus['已完成'];
+ return{week,total,done,doing:byStatus['進行中'],pending:byStatus['待處理'],improve:byStatus['待改善'],
+  rate:total?Math.round(done/total*100):0,byStatus,byCat,byPerson:Object.values(persons),days,
+  defectImprove:(defects||[]).filter(r=>r.status==='待改善').length};
+}
+let weekOffset=0;
+function shiftWeek(n){weekOffset+=n;render()}
+function weekOfOffset(){
+ const d=new Date(today()+'T00:00:00');d.setDate(d.getDate()+weekOffset*7);
+ return weekRange(d.toISOString().slice(0,10));
 }
 
 /* ---------- 登入 ---------- */
@@ -163,12 +194,12 @@ async function doLogin(){
 function logout(){sessionUserId=null;sessionStorage.removeItem(SKEY);render()}
 
 /* ---------- 主版面 ---------- */
-const NAV=[['home','今日工作'],['defects','缺失'],['supplies','備品'],['lost','遺失物'],['rentals','租借'],['daily','每日工作'],['compliance','文化局備查'],['users','人員管理']];
+const NAV=[['home','今日工作','🏠'],['defects','缺失','⚠️'],['daily','每日工作','📋'],['purchases','請購','🛒'],['supplies','備品','📦'],['lost','遺失物','🔍'],['rentals','租借','🔑'],['compliance','文化局備查','📁'],['users','人員管理','👥']];
 function render(){
  const u=me();
  if(!u)return renderLogin();
  const nav=NAV.filter(([k])=>k!=='users'||can('users'));
- const navHtml=nav.map(([k,v])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
+ const navHtml=nav.map(([k,v,ic])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><span class="ic">${ic}</span>${v}</button>`).join('');
  document.getElementById('root').innerHTML=`<div id="layout">
  <aside id="sidebar"><div class="brand">321 後勤後台</div><div class="brand-sub">321巷藝術聚落・維運管理</div>${navHtml}</aside>
  <div id="main">
@@ -182,6 +213,7 @@ function render(){
  if(tab==='home')renderHome(app);
  else if(tab==='compliance')renderCompliance(app);
  else if(tab==='daily')renderDaily(app);
+ else if(tab==='purchases')renderPurchases(app);
  else if(tab==='users')renderUsers(app);
  else renderModule(app,tab);
 }
@@ -201,7 +233,10 @@ function renderHome(app){
  const od=d.filter(overdue),dt=d.filter(dueToday);
  const myDaily=db.daily.filter(r=>r.date===today()&&r.status!=='已完成');
  const low=db.supplies.filter(lowStock),ro=db.rentals.filter(rentalOverdue);
- const todoCount=od.length+dt.length+myDaily.length+low.length+ro.length;
+ const improveDaily=db.daily.filter(r=>r.status==='待改善');
+ const pendingBuy=db.purchases.filter(r=>r.status==='待核准');
+ const pendingBuyAmt=pendingBuy.reduce((a,r)=>a+purchaseTotal(r),0);
+ const todoCount=od.length+dt.length+myDaily.length+low.length+ro.length+improveDaily.length+pendingBuy.length;
  const fixed=d.filter(r=>r.status==='已改善').length;
  const fixRate=d.length?Math.round(fixed/d.length*100):100;
  const [mon,sun]=weekRange(today());
@@ -220,14 +255,17 @@ function renderHome(app){
  <div class="row">
  ${can('create','daily')?`<button onclick="editRow('daily')">＋ 新增今日工作</button>`:''}
  ${can('create','defects')?`<button class="ghost" onclick="editRow('defects')">＋ 新增缺失</button>`:''}
+ ${can('create','purchases')?`<button class="ghost" onclick="editRow('purchases')">＋ 請購物品</button>`:''}
  </div>
  ${od.length?`<h3 class="sec">🔴 逾期未改善（${od.length}）</h3>${od.map(defectRow).join('')}`:''}
  ${dt.length?`<h3 class="sec">🟠 今日到期缺失（${dt.length}）</h3>${dt.map(defectRow).join('')}`:''}
  <h3 class="sec">今日工作項目（${myDaily.length}）</h3>
  ${myDaily.length?myDaily.map(r=>`<div class="item"><h3>${esc(r.item)}${tag(r.status,r.status==='進行中'?'amber':'')}</h3>
   <div class="meta">${esc(r.category)}／${esc(r.place||'-')}　人員：${esc(r.worker||'-')}</div>
-  ${can('status','daily',r)?`<div class="row"><button class="small" onclick="completeDaily('${r.id}')">✓ 完成</button></div>`:''}</div>`).join('')
+  ${can('status','daily',r)?`<div class="row"><button class="small" onclick="completeDaily('${r.id}')">✓ 完成</button><button class="small ghost" onclick="setDailyStatus('${r.id}','待改善')">標記待改善</button></div>`:''}</div>`).join('')
   :'<div class="empty">今日尚無未完成工作項目。</div>'}
+ ${improveDaily.length?`<h3 class="sec">🟡 待改善工作（${improveDaily.length}）</h3>${improveDaily.map(r=>`<div class="item urgent"><h3>${esc(r.item)}${tag('待改善','amber')}</h3><div class="meta">${esc(r.date)}／${esc(r.category)}／${esc(r.place||'-')}　人員：${esc(r.worker||'-')}${r.improveNote?'<br>待改善原因／後續：'+esc(r.improveNote):''}</div>${can('status','daily',r)?`<div class="row"><button class="small" onclick="setDailyStatus('${r.id}','進行中')">開始處理</button><button class="small ghost" onclick="completeDaily('${r.id}')">✓ 完成</button></div>`:''}</div>`).join('')}`:''}
+ ${pendingBuy.length?`<h3 class="sec">🛒 待核准請購（${pendingBuy.length} 件，約 ${pendingBuyAmt} 元）</h3>${pendingBuy.map(r=>`<div class="item"><h3>${esc(r.name)}${tag('待核准','amber')}${r.urgency&&r.urgency!=='一般'?tag(r.urgency,'red'):''}</h3><div class="meta">${esc(r.qty)} ${esc(r.unit||'')} × ${esc(r.price)} 元＝${purchaseTotal(r)} 元　申請人：${esc(r.applicant||'-')}　用途：${esc(r.purpose||'-')}</div><div class="row"><button class="small ghost" onclick="go('purchases')">查看請購</button></div></div>`).join('')}`:''}
  ${low.length?`<h3 class="sec">低庫存備品（${low.length}）</h3>${low.map(r=>`<div class="item urgent"><h3>${esc(r.name)}${tag('低庫存','red')}</h3><div class="meta">數量 ${esc(r.qty)} ${esc(r.unit||'')}（安全庫存 ${esc(r.safe)}）／${esc(r.place||'-')}</div></div>`).join('')}`:''}
  ${ro.length?`<h3 class="sec">逾期租借（${ro.length}）</h3>${ro.map(r=>`<div class="item urgent"><h3>${esc(r.name)}${tag('逾期未歸還','red')}</h3><div class="meta">借用人：${esc(r.borrower||'-')}　預計歸還：${esc(r.due||'-')}</div></div>`).join('')}`:''}
  <h3 class="sec">總覽</h3>
@@ -253,6 +291,43 @@ function completeDaily(id){
  r.status='已完成';r.updatedAt=new Date().toISOString();logAct(`完成工作「${r.item}」`);save();render();
 }
 
+function setDailyStatus(id,st){
+ const r=db.daily.find(x=>x.id===id);if(!r||!can('status','daily',r))return alert('無權限');
+ r.status=st;r.updatedAt=new Date().toISOString();logAct(`工作「${r.item}」狀態更新為${st}`);save();render();
+}
+function setPurchaseStatus(id,st){
+ const r=db.purchases.find(x=>x.id===id);if(!r)return;
+ if(!can('approve','purchases',r))return alert('核准／狀態變更限主管或管理員');
+ r.status=st;r.updatedAt=new Date().toISOString();logAct(`請購「${r.name}」狀態更新為${st}`);save();render();
+}
+
+/* ---------- 請購物品 ---------- */
+function renderPurchases(app){
+ const rows=[...db.purchases].reverse();
+ const pending=rows.filter(r=>r.status==='待核准');
+ const amt=a=>a.reduce((x,r)=>x+purchaseTotal(r),0);
+ const stCls=st=>st==='已到貨'?'green':st==='退回'?'red':st==='待核准'?'amber':'blue';
+ app.innerHTML=`<h2>請購物品</h2>
+ <div class="statgrid">
+  <div class="card ${pending.length?'alert':''}"><div class="num">${pending.length}</div><div class="lab">待核准件數</div></div>
+  <div class="card"><div class="num">${amt(pending)}</div><div class="lab">待核准金額（元）</div></div>
+  <div class="card"><div class="num">${rows.filter(r=>r.status==='已核准'||r.status==='已採購').length}</div><div class="lab">已核准／採購中</div></div>
+  <div class="card"><div class="num">${amt(rows.filter(r=>r.status!=='退回'))}</div><div class="lab">請購總金額（元，不含退回）</div></div>
+ </div>
+ <div class="row">${can('create','purchases')?`<button onclick="editRow('purchases')">＋ 新增請購</button>`:''}
+ ${can('export','purchases')?`<button class="ghost" onclick="exportCSV('purchases')">匯出 CSV</button>`:''}</div>
+ <p class="meta">申請人可新增／編輯自己的待核准請購；核准、退回與採購狀態限主管或管理員；唯讀只能查看。</p>
+ ${rows.length?rows.map(r=>`<div class="item ${r.status==='待核准'?'urgent':''}"><h3>${esc(r.name)}${tag(r.status,stCls(r.status))}${r.urgency&&r.urgency!=='一般'?tag(r.urgency,'red'):''}</h3>
+ <div class="meta">${MODULES.purchases.meta(r).filter(Boolean).map(esc).join('<br>')}</div>
+ <div class="row">
+ ${can('approve','purchases',r)&&r.status==='待核准'?`<button class="small" onclick="setPurchaseStatus('${r.id}','已核准')">核准</button><button class="small ghost" onclick="setPurchaseStatus('${r.id}','退回')">退回</button>`:''}
+ ${can('approve','purchases',r)&&r.status==='已核准'?`<button class="small" onclick="setPurchaseStatus('${r.id}','已採購')">標記已採購</button>`:''}
+ ${can('approve','purchases',r)&&r.status==='已採購'?`<button class="small" onclick="setPurchaseStatus('${r.id}','已到貨')">標記已到貨</button>`:''}
+ ${can('edit','purchases',r)?`<button class="small ghost" onclick="editRow('purchases','${r.id}')">編輯</button>`:''}
+ ${can('delete','purchases',r)?`<button class="small ghost" onclick="delRow('purchases','${r.id}')">刪除</button>`:''}
+ </div></div>`).join(''):'<div class="empty">尚無請購紀錄。</div>'}`;
+}
+
 /* ---------- 一般模組 ---------- */
 function renderModule(app,key){
  const m=MODULES[key],rows=db[key];
@@ -271,20 +346,79 @@ function renderModule(app,key){
 function adjust(id,d){const r=db.supplies.find(x=>x.id===id);if(!can('edit','supplies',r))return;r.qty=Math.max(0,Number(r.qty||0)+d);logAct(`備品「${r.name}」數量調整為 ${r.qty}`);save();render()}
 
 function renderDaily(app){
- const rows=[...db.daily].sort((a,b)=>a.date<b.date?-1:1);
- const [mon,sun]=weekRange(today());
- const week=rows.filter(r=>r.date>=mon&&r.date<=sun);
- const byDate={};week.forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r)});
+ const rows=[...db.daily].sort((a,b)=>a.date<b.date?1:-1);
+ const [mon,sun]=weekOfOffset();
+ const st=computeWeekStats(db.daily,mon,sun,db.defects);
+ const byDate={};st.week.forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r)});
+ const maxDay=Math.max(1,...st.days.map(d=>d.total));
+ const stCls=x=>x==='已完成'?'green':x==='待改善'?'amber':x==='進行中'?'blue':'';
  app.innerHTML=`<h2>每日工作記錄表</h2><div class="row">
  ${can('create','daily')?`<button onclick="editRow('daily')">＋ 新增今日工作</button>`:''}
  ${can('export','daily')?`<button class="ghost" onclick="exportCSV('daily')">匯出 CSV</button>`:''}</div>
- ${rows.length?`<div style="overflow-x:auto"><table><tr><th>日期</th><th>人員</th><th>工作項目</th><th>類別</th><th>地點</th><th>處理情形</th><th>狀態</th><th></th></tr>
- ${rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.worker||'-')}</td><td>${esc(r.item)}</td><td>${esc(r.category)}</td><td>${esc(r.place)}</td><td>${esc(r.result)}</td><td>${esc(r.status)}</td>
- <td>${r.status!=='已完成'&&can('status','daily',r)?`<button class="small" onclick="completeDaily('${r.id}')">完成</button> `:''}${can('edit','daily',r)?`<button class="small ghost" onclick="editRow('daily','${r.id}')">編輯</button> `:''}${can('delete','daily',r)?`<button class="small ghost" onclick="delRow('daily','${r.id}')">刪除</button>`:''}</td></tr>`).join('')}</table></div>`
- :'<div class="empty">尚無紀錄。</div>'}
- <h3 class="sec">週工作表（${mon} ～ ${sun}）</h3>
- <p class="meta">本週共 ${week.length} 項，已完成 ${week.filter(r=>r.status==='已完成').length} 項。</p>
- ${Object.keys(byDate).sort().map(dt=>`<div class="item"><h3>${dt}</h3><div class="meta">${byDate[dt].map(r=>`・${esc(r.item)}（${esc(r.worker||'-')}／${esc(r.category)}／${esc(r.place||'-')}）${esc(r.result||'')}［${esc(r.status)}］`).join('<br>')}</div></div>`).join('')||'<div class="empty">本週尚無工作紀錄。</div>'}`;
+ ${rows.length?rows.map(r=>`<div class="item ${r.status==='待改善'?'urgent':''}"><h3>${esc(r.item)}${tag(r.status,stCls(r.status))}</h3>
+ <div class="meta">${esc(r.date)}／${esc(r.worker||'-')}／${esc(r.category)}／${esc(r.place||'-')}${r.time?'／時間：'+esc(r.time):''}${r.hours?'／工時：'+esc(r.hours)+' 小時':''}${r.qty?'／數量：'+esc(r.qty):''}</div>
+ <details><summary>工作細項</summary><div class="meta">
+ ${r.detail?'細項說明：'+esc(r.detail).replace(/\n/g,'<br>')+'<br>':''}
+ ${r.result?'處理情形：'+esc(r.result).replace(/\n/g,'<br>')+'<br>':''}
+ ${r.improveNote?'待改善原因／後續處理：'+esc(r.improveNote).replace(/\n/g,'<br>'):''}
+ ${!r.detail&&!r.result&&!r.improveNote?'（未填細項）':''}</div></details>
+ <div class="row">
+ ${can('status','daily',r)?`<select style="width:auto" onchange="setDailyStatus('${r.id}',this.value)">${DAILY_STATUS.map(x=>`<option ${x===r.status?'selected':''}>${x}</option>`).join('')}</select>`:''}
+ ${can('edit','daily',r)?`<button class="small ghost" onclick="editRow('daily','${r.id}')">編輯</button>`:''}
+ ${can('delete','daily',r)?`<button class="small ghost" onclick="delRow('daily','${r.id}')">刪除</button>`:''}
+ </div></div>`).join(''):'<div class="empty">尚無紀錄。</div>'}
+ <h3 class="sec">週工作統計表（${mon} ～ ${sun}）</h3>
+ <div class="row"><button class="small ghost" onclick="shiftWeek(-1)">← 上週</button>
+ <button class="small ghost" onclick="weekOffset=0;render()">本週</button>
+ <button class="small ghost" onclick="shiftWeek(1)">下週 →</button>
+ ${can('export','daily')?`<button class="small" onclick="exportWeekCSV()">匯出週統計 CSV</button>
+ <button class="small ghost" onclick="copyWeekText()">複製統計文字</button>`:''}</div>
+ <div class="statgrid">
+  <div class="card"><div class="num">${st.total}</div><div class="lab">總項目數</div></div>
+  <div class="card"><div class="num">${st.done}</div><div class="lab">已完成</div></div>
+  <div class="card"><div class="num">${st.doing}</div><div class="lab">進行中</div></div>
+  <div class="card ${st.improve?'alert':''}"><div class="num">${st.improve}</div><div class="lab">待改善</div></div>
+  <div class="card"><div class="num">${st.rate}%</div><div class="lab">完成率</div><div class="bar"><i class="${st.rate<50?'low':''}" style="width:${st.rate}%"></i></div></div>
+  <div class="card ${st.defectImprove?'alert':''}"><div class="num">${st.defectImprove}</div><div class="lab">缺失待改善（全部）</div></div>
+ </div>
+ <h3 class="sec">依類別統計</h3>
+ ${st.byCat.length?`<div style="overflow-x:auto"><table><tr><th>類別</th><th>件數</th><th>已完成</th><th>待改善</th></tr>
+ ${st.byCat.map(c=>`<tr><td>${esc(c.cat)}</td><td>${c.total}</td><td>${c.done}</td><td>${c.improve}</td></tr>`).join('')}</table></div>`:'<div class="empty">本週尚無工作紀錄。</div>'}
+ <h3 class="sec">依人員統計</h3>
+ ${st.byPerson.length?`<div style="overflow-x:auto"><table><tr><th>人員</th><th>件數</th><th>已完成</th><th>待改善</th></tr>
+ ${st.byPerson.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.total}</td><td>${c.done}</td><td>${c.improve}</td></tr>`).join('')}</table></div>`:''}
+ <h3 class="sec">每日件數</h3>
+ <div class="card">${st.days.map(d=>`<div class="meta">${d.date}　${d.total} 件（完成 ${d.done}）</div><div class="bar"><i style="width:${Math.round(d.total/maxDay*100)}%"></i></div>`).join('')}</div>
+ <h3 class="sec">週工作表（依日期）</h3>
+ ${Object.keys(byDate).sort().map(dt=>`<div class="item"><h3>${dt}（${byDate[dt].length} 項）</h3><div class="meta">${byDate[dt].map(r=>`・${esc(r.item)}（${esc(r.worker||'-')}／${esc(r.category)}／${esc(r.place||'-')}）${r.detail?'細項：'+esc(r.detail)+'　':''}${esc(r.result||'')}［${esc(r.status)}］`).join('<br>')}</div></div>`).join('')||'<div class="empty">本週尚無工作紀錄。</div>'}`;
+}
+function weekText(){
+ const [mon,sun]=weekOfOffset();const st=computeWeekStats(db.daily,mon,sun,db.defects);
+ return [`321 週工作統計表（${mon} ～ ${sun}）`,
+ `總項目 ${st.total}｜已完成 ${st.done}｜進行中 ${st.doing}｜待處理 ${st.pending}｜待改善 ${st.improve}｜完成率 ${st.rate}%`,
+ `缺失待改善（全部）${st.defectImprove} 件`,
+ '依類別：'+(st.byCat.map(c=>`${c.cat} ${c.total} 件（完成 ${c.done}）`).join('、')||'無'),
+ '依人員：'+(st.byPerson.map(c=>`${c.name} ${c.total} 件（完成 ${c.done}）`).join('、')||'無'),
+ ...st.week.map(r=>`・${r.date} ${r.item}（${r.worker||'-'}／${r.category}）［${r.status}］${r.status==='待改善'&&r.improveNote?' 待改善：'+r.improveNote:''}`)
+ ].join('\n');
+}
+function exportWeekCSV(){
+ if(!can('export','daily'))return alert('無匯出權限');
+ const [mon,sun]=weekOfOffset();const st=computeWeekStats(db.daily,mon,sun,db.defects);
+ const lines=[['週工作統計表',`${mon} ～ ${sun}`],['總項目數',st.total],['已完成',st.done],['進行中',st.doing],['待處理',st.pending],['待改善',st.improve],['完成率',st.rate+'%'],['缺失待改善（全部）',st.defectImprove],[],
+ ['類別','件數','已完成','待改善'],...st.byCat.map(c=>[c.cat,c.total,c.done,c.improve]),[],
+ ['人員','件數','已完成','待改善'],...st.byPerson.map(c=>[c.name,c.total,c.done,c.improve]),[],
+ ['日期','件數','已完成'],...st.days.map(d=>[d.date,d.total,d.done]),[],
+ ['日期','人員','工作項目','細項說明','類別','地點','時間','工時','數量','處理情形','待改善原因／後續處理','狀態'],
+ ...st.week.map(r=>[r.date,r.worker||'',r.item,r.detail||'',r.category,r.place||'',r.time||'',r.hours||'',r.qty||'',r.result||'',r.improveNote||'',r.status])];
+ download(`週工作統計表_${mon}_${sun}.csv`,lines.map(a=>a.map(csvCell).join(',')).join('\n'));
+ logAct('匯出週工作統計表 CSV');save();
+}
+async function copyWeekText(){
+ if(!can('export','daily'))return alert('無匯出權限');
+ const t=weekText();
+ try{await navigator.clipboard.writeText(t);alert('週統計文字已複製，可貼給主管')}
+ catch(e){prompt('複製以下文字：',t)}
 }
 
 /* ---------- 文化局備查 ---------- */
@@ -371,6 +505,7 @@ function editRow(key,id){
   if(type==='select'){
    let list=opts;
    if(key==='defects'&&name==='status'&&!can('accept',key,r))list=opts.filter(o=>o!=='已改善'||r.status==='已改善');
+   if(key==='purchases'&&name==='status'&&!can('approve',key,r))list=['待核准'];
    return `<label>${label}</label><select name="${name}">${list.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
   }
   if(type==='textarea')return `<label>${label}</label><textarea name="${name}" rows="3">${esc(v)}</textarea>`;
@@ -379,6 +514,7 @@ function editRow(key,id){
   const obj={id:id||uid()};m.fields.forEach(([n])=>obj[n]=fd.get(n));
   if(key==='defects')obj.owner=userName(obj.ownerId);
   if(key==='daily')obj.worker=userName(obj.workerId);
+  if(key==='purchases'){obj.applicant=userName(obj.applicantId);if(!can('approve','purchases',r))obj.status=(id&&(r.status==='待核准'||r.status==='退回'))?'待核准':'待核准'}
   obj.updatedAt=new Date().toISOString();
   if(id){Object.assign(r,obj);logAct(`編輯${m.title}「${m.head(r)}」`)}
   else{obj.createdBy=u.id;obj.createdByName=u.name;db[key].push(obj);logAct(`新增${m.title}「${m.head(obj)}」`)}
@@ -420,8 +556,8 @@ function exportCSV(key){
  if(!can('export',key))return alert('無匯出權限');
  const m=MODULES[key];
  const val=(r,f)=>f[2]==='user'?userName(r[f[0]]):r[f[0]];
- const head=m.fields.map(f=>f[1]).join(',');
- const lines=db[key].map(r=>m.fields.map(f=>csvCell(val(r,f))).join(','));
+ const head=m.fields.map(f=>f[1]).join(',')+(key==='purchases'?',總價（元）':'');
+ const lines=db[key].map(r=>m.fields.map(f=>csvCell(val(r,f))).join(',')+(key==='purchases'?','+purchaseTotal(r):''));
  download(`${m.title}_${today()}.csv`,[head,...lines].join('\n'));
  logAct(`匯出${m.title} CSV`);save();
 }
