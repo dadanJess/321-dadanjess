@@ -56,8 +56,15 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 details{margin-top:6px}details summary{cursor:pointer;color:var(--accent2);font-size:14px;padding:4px 0}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
 .notice{background:#fdf6e3;border:1px solid #ead9a8;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.7;margin:12px 0}
-#loginWrap{max-width:420px;margin:8vh auto;padding:16px}
+#loginWrap{max-width:440px;margin:6vh auto;padding:16px}
 #loginWrap .card{padding:24px}
+.loginTabs{display:flex;gap:10px;margin:16px 0 6px}
+.loginTabs button{flex:1;min-height:60px;font-size:18px;font-weight:700;border-radius:12px;background:#fff;color:var(--ink);border:2px solid var(--line)}
+.loginTabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.loginTabs button small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
+#loginWrap select,#loginWrap input{padding:13px;font-size:17px}
+#loginBtn{width:100%;min-height:56px;font-size:18px;font-weight:700;border-radius:12px}
+.loginEmpty{background:#fdf6e3;border:1px solid #ead9a8;border-radius:12px;padding:16px;font-size:15px;line-height:1.8;margin:14px 0}
 </style>
 </head>
 <body>
@@ -165,33 +172,65 @@ function weekOfOffset(){
  return weekRange(d.toISOString().slice(0,10));
 }
 
-/* ---------- 登入 ---------- */
+/* ---------- 登入：管理員登入／員工登入兩個入口 ---------- */
+let loginMode=localStorage.getItem('321-backend-login-mode')==='employee'?'employee':'admin';
+function loginUsers(mode){
+ return db.users.filter(u=>u.active&&(mode==='admin'?u.role==='admin':u.role!=='admin'));
+}
+function setLoginMode(mode){
+ loginMode=mode==='employee'?'employee':'admin';
+ localStorage.setItem('321-backend-login-mode',loginMode);
+ renderLogin();
+}
 function renderLogin(){
- const act=db.users.filter(u=>u.active);
- document.getElementById('root').innerHTML=`<div id="loginWrap"><div class="card">
- <h2>321 後勤後台</h2><p class="meta">321巷藝術聚落・維運管理<br>請選擇人員並輸入 PIN 碼登入。</p>
- <label>人員</label><select id="loginUser">${act.map(u=>`<option value="${u.id}">${esc(u.name)}（${ROLES[u.role]}）</option>`).join('')}</select>
+ const admins=loginUsers('admin'),employees=loginUsers('employee');
+ const list=loginMode==='admin'?admins:employees;
+ const lastId=localStorage.getItem('321-backend-last-user')||'';
+ const form=list.length?`
+ <label>${loginMode==='admin'?'管理員':'員工'}人員</label><select id="loginUser">${list.map(u=>`<option value="${u.id}"${u.id===lastId?' selected':''}>${esc(u.name)}（${ROLES[u.role]}${u.title?'・'+esc(u.title):''}）</option>`).join('')}</select>
  <label>PIN 碼（4～8 位數字）</label><input id="loginPin" type="password" inputmode="numeric" autocomplete="off" placeholder="首次登入請設定 PIN">
  <p class="meta" id="loginHint"></p>
- <div class="row"><button onclick="doLogin()" style="flex:1">登入</button></div>
+ <div class="row"><button id="loginBtn" onclick="doLogin()">${loginMode==='admin'?'管理員登入':'員工登入'}</button></div>`
+ :loginMode==='employee'
+ ?`<div class="loginEmpty">尚無員工，請管理員先登入到人員管理新增員工，或匯入人員設定檔。</div>`
+ :`<div class="loginEmpty">尚無可登入的管理員人員，請確認人員設定。</div>`;
+ document.getElementById('root').innerHTML=`<div id="loginWrap"><div class="card">
+ <h2>321 後勤後台</h2><p class="meta">321巷藝術聚落・維運管理<br>請選擇登入入口，再選人員並輸入 PIN 碼。</p>
+ <div class="loginTabs">
+ <button class="${loginMode==='admin'?'on':''}" onclick="setLoginMode('admin')">🔐 管理員登入<small>管理員 ${admins.length} 人</small></button>
+ <button class="${loginMode==='employee'?'on':''}" onclick="setLoginMode('employee')">👷 員工登入<small>主管／人員／唯讀 ${employees.length} 人</small></button>
+ </div>
+ ${form}
  <div class="notice">權限說明：這是本機瀏覽器權限，資料與 PIN（雜湊後）存在這台裝置的 localStorage，各裝置不互通，不是伺服器級資安，不能防有心人直接查看程式碼或瀏覽器資料。正式多人共用需後端系統。</div>
  </div></div>`;
- const sel=document.getElementById('loginUser'),hint=document.getElementById('loginHint');
- const upd=()=>{const u=db.users.find(x=>x.id===sel.value);hint.textContent=u&&!u.pinHash?'這位人員尚未設定 PIN，輸入後即完成首次設定。':''};
- sel.onchange=upd;upd();
+ const sel=document.getElementById('loginUser'),hint=document.getElementById('loginHint'),pin=document.getElementById('loginPin');
+ if(sel&&hint){
+  const upd=()=>{const u=db.users.find(x=>x.id===sel.value);hint.textContent=u&&!u.pinHash?'這位人員尚未設定 PIN，輸入後即完成首次設定。':''};
+  sel.onchange=upd;upd();
+ }
+ if(pin)pin.onkeydown=e=>{if(e.key==='Enter')doLogin()};
 }
 async function doLogin(){
- const id=document.getElementById('loginUser').value,pin=document.getElementById('loginPin').value.trim();
+ const sel=document.getElementById('loginUser'),pinEl=document.getElementById('loginPin');
+ if(!sel||!pinEl)return;
+ const id=sel.value,pin=pinEl.value.trim();
  const u=db.users.find(x=>x.id===id);
  if(!u||!u.active)return alert('人員不存在或已停用');
+ if(loginMode==='admin'&&u.role!=='admin')return alert('此人員不是管理員，請改用員工登入');
+ if(loginMode==='employee'&&u.role==='admin')return alert('此人員是管理員，請改用管理員登入');
  if(!/^\d{4,8}$/.test(pin))return alert('PIN 請輸入 4～8 位數字');
  const h=await hashPin(pin);
  if(!u.pinHash){u.pinHash=h;save()}
  else if(u.pinHash!==h)return alert('PIN 不正確');
  sessionUserId=u.id;sessionStorage.setItem(SKEY,u.id);
+ localStorage.setItem('321-backend-login-mode',loginMode);
+ localStorage.setItem('321-backend-last-user',u.id);
  logAct('登入系統');save();tab='home';render();
 }
-function logout(){sessionUserId=null;sessionStorage.removeItem(SKEY);render()}
+function logout(){
+ const u=me();if(u)loginMode=u.role==='admin'?'admin':'employee';
+ sessionUserId=null;sessionStorage.removeItem(SKEY);render();
+}
 
 /* ---------- 主版面 ---------- */
 const NAV=[['home','今日工作','🏠'],['defects','缺失','⚠️'],['daily','每日工作','📋'],['purchases','請購','🛒'],['supplies','備品','📦'],['lost','遺失物','🔍'],['rentals','租借','🔑'],['compliance','文化局備查','📁'],['users','人員管理','👥']];
