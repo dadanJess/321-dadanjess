@@ -5,57 +5,114 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>321 後勤後台</title>
 <style>
-:root{--bg:#f7f3ec;--card:#fff;--ink:#2b2620;--muted:#7a7264;--accent:#a63d2a;--line:#e5ddd0;--red:#c0392b;--green:#3d7a4a}
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:76px}
-header{padding:16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
-main{padding:14px;max-width:860px;margin:0 auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.card .num{font-size:28px;font-weight:700}.card .lab{color:var(--muted);font-size:13px}
-.card.alert .num{color:var(--red)}
-button{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:9px 16px;font-size:14px;cursor:pointer}
+:root{--bg:#f4f1ea;--card:#fff;--ink:#26221c;--muted:#7a7264;--accent:#8f3a26;--accent2:#31556b;--line:#e3dacb;--red:#b3261e;--green:#2e6b3e;--amber:#9a6a12;--sidebar:#2b2620}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer}
 button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
-button.small{padding:5px 12px;font-size:13px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
-.item h3{margin:0 0 4px;font-size:16px}.meta{color:var(--muted);font-size:13px;line-height:1.6}
-.tag{display:inline-block;background:#f0e8da;border-radius:999px;padding:1px 10px;font-size:12px;margin-left:6px}
-.tag.red{background:#f9e2de;color:var(--red)}.tag.green{background:#e2efe4;color:var(--green)}
-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;overflow-x:auto;z-index:5}
-nav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:10px 4px;font-size:12px;white-space:nowrap}
-nav button.on{color:var(--accent);font-weight:700}
-dialog{border:0;border-radius:16px;padding:20px;width:min(94vw,520px);max-height:90vh;overflow:auto}
-dialog::backdrop{background:rgba(0,0,0,.4)}
+button.small{padding:5px 12px;font-size:13px}button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:#fff}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
+h2{font-size:19px;margin:4px 0 10px}h3.sec{font-size:16px;margin:20px 0 8px}
+.meta{color:var(--muted);font-size:13px;line-height:1.6}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.tag{display:inline-block;background:#f0e8da;border-radius:999px;padding:1px 10px;font-size:12px;margin-left:6px;vertical-align:middle}
+.tag.red{background:#f9e2de;color:var(--red)}.tag.green{background:#e2efe4;color:var(--green)}.tag.amber{background:#f7ecd2;color:var(--amber)}.tag.blue{background:#e0e9ef;color:var(--accent2)}
+/* 版面：桌面側邊欄、手機底部導覽 */
+#layout{display:flex;min-height:100vh}
+#sidebar{width:210px;background:var(--sidebar);color:#e9e2d5;padding:18px 12px;flex:none;position:sticky;top:0;height:100vh}
+#sidebar .brand{font-size:18px;font-weight:700;padding:2px 8px 4px}
+#sidebar .brand-sub{font-size:12px;color:#b7ab95;padding:0 8px 14px;border-bottom:1px solid #453d31;margin-bottom:12px}
+#sidebar button{display:block;width:100%;text-align:left;background:none;color:#d8cfbc;padding:10px;border-radius:8px;font-size:15px}
+#sidebar button.on{background:var(--accent);color:#fff;font-weight:700}
+#main{flex:1;min-width:0}
+header{padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header .t{font-weight:700;font-size:17px}header .u{font-size:13px;color:var(--muted);text-align:right}
+main{padding:16px;max-width:980px;margin:0 auto}
+#bottomnav{display:none}
+@media(max-width:760px){
+ #sidebar{display:none}body{padding-bottom:74px}
+ #bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);overflow-x:auto;z-index:6}
+ #bottomnav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:10px 4px;font-size:12px;white-space:nowrap}
+ #bottomnav button.on{color:var(--accent);font-weight:700}
+}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card .num{font-size:28px;font-weight:700}.card .lab{color:var(--muted);font-size:13px}
+.card.alert .num{color:var(--red)}.card.click{cursor:pointer}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.item h3{margin:0 0 4px;font-size:16px}
+.item.urgent{border-left:5px solid var(--red)}
+.bar{height:10px;background:#eee5d4;border-radius:999px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--green)}
+.bar i.low{background:var(--red)}
 table{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
 th,td{border:1px solid var(--line);padding:7px;text-align:left;vertical-align:top}
-th{background:#f0e8da}.empty{color:var(--muted);text-align:center;padding:28px 0}
+th{background:#f0e8da}.empty{color:var(--muted);text-align:center;padding:26px 0}
 .folder{cursor:pointer}.folder:hover{border-color:var(--accent)}
-h2{font-size:18px;margin:6px 0}
+dialog{border:0;border-radius:14px;padding:20px;width:min(94vw,540px);max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.notice{background:#fdf6e3;border:1px solid #ead9a8;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.7;margin:12px 0}
+#loginWrap{max-width:420px;margin:8vh auto;padding:16px}
+#loginWrap .card{padding:24px}
 </style>
 </head>
 <body>
-<header><h1>321 後勤後台</h1><p>321巷藝術聚落・維運管理（資料存於本機瀏覽器）</p></header>
-<main id="app"></main>
-<nav id="nav"></nav>
+<div id="root"></div>
 <dialog id="dlg"><form method="dialog" id="form"></form></dialog>
 <script>
-const KEY='321-backend-v1';
-let db=JSON.parse(localStorage.getItem(KEY)||'null')||{defects:[],supplies:[],lost:[],rentals:[],daily:[],compliance:{dengue:[],hanta:[],maintenance:[]}};
+const KEY='321-backend-v1', SKEY='321-backend-session';
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{};
+/* 資料遷移：保留舊版所有紀錄，補上新模組欄位 */
+['defects','supplies','lost','rentals','daily','users','activity'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
+if(!db.compliance)db.compliance={};
+['dengue','hanta','maintenance'].forEach(k=>{if(!Array.isArray(db.compliance[k]))db.compliance[k]=[]});
+if(!db.users.length)db.users.push({id:'admin',name:'管理員',title:'系統管理員',role:'admin',contact:'',active:true,pinHash:null});
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+save();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tab='home', folder=null;
+let sessionUserId=sessionStorage.getItem(SKEY)||null;
+const me=()=>db.users.find(u=>u.id===sessionUserId&&u.active)||null;
+
+const ROLES={admin:'管理員',manager:'主管',staff:'人員',readonly:'唯讀'};
+/* 權限判斷 */
+function can(act,key,row){
+ const u=me();if(!u)return false;const r=u.role;
+ if(r==='admin')return true;
+ if(act==='view')return true;
+ if(act==='users')return false;
+ if(r==='readonly')return false;
+ if(r==='manager')return true; /* 主管：全部（含指派、驗收、匯出），除人員管理 */
+ /* 人員：新增/更新自己的工作與缺失；其他模組僅查看 */
+ if(r==='staff'){
+  if(key!=='daily'&&key!=='defects')return false;
+  if(act==='create')return true;
+  if(act==='edit'||act==='delete'||act==='status')return !!row&&(row.createdBy===u.id||row.workerId===u.id||row.ownerId===u.id);
+  return false;
+ }
+ return false;
+}
+function logAct(text){
+ const u=me();db.activity.unshift({id:uid(),at:new Date().toISOString(),who:u?u.name:'系統',text});
+ db.activity=db.activity.slice(0,100);
+}
+async function hashPin(pin){
+ const s='321-backend:'+pin;
+ if(window.crypto&&crypto.subtle){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'fb'+h.toString(16);
+}
 
 const MODULES={
- defects:{title:'缺失記錄',fields:[['location','缺失地點','text'],['category','類別','select',['環境','設備','建築','消防','其他']],['desc','缺失說明','textarea'],['priority','優先級','select',['一般','重要','緊急']],['owner','負責人','text'],['found','發現日期','date'],['due','預計改善日期','date'],['fixed','驗收日期','date'],['status','狀態','select',['待改善','改善中','待驗收','已改善']]],head:r=>r.location||'（未填地點）',meta:r=>[r.category,r.priority,r.desc,'負責人：'+(r.owner||'-'),'發現：'+(r.found||'-')+'／預計改善：'+(r.due||'-')+'／驗收：'+(r.fixed||'-')]},
+ defects:{title:'缺失記錄',fields:[['location','缺失地點','text'],['category','類別','select',['環境','設備','建築','消防','其他']],['desc','缺失說明','textarea'],['priority','優先級','select',['一般','重要','緊急']],['ownerId','負責人','user'],['found','發現日期','date'],['due','預計改善日期','date'],['fixed','驗收日期','date'],['status','狀態','select',['待改善','改善中','待驗收','已改善']]],head:r=>r.location||'（未填地點）',meta:r=>[r.category,r.priority,r.desc,'負責人：'+(r.owner||'-'),'發現：'+(r.found||'-')+'／預計改善：'+(r.due||'-')+'／驗收：'+(r.fixed||'-')]},
  supplies:{title:'備品盤點',fields:[['name','備品名稱','text'],['qty','數量','number'],['safe','安全庫存','number'],['unit','單位','text'],['place','存放位置','text'],['note','備註','text']],head:r=>r.name,meta:r=>[`數量 ${r.qty||0} ${r.unit||''}（安全庫存 ${r.safe||0}）`,r.place,r.note]},
  lost:{title:'遺失物',fields:[['name','物品名稱','text'],['foundDate','拾獲日期','date'],['foundPlace','拾獲地點','text'],['storage','保管位置','text'],['status','狀態','select',['保管中','已通知','已歸還','已銷毀']],['note','備註','text']],head:r=>r.name,meta:r=>[r.foundDate,r.foundPlace,'保管：'+(r.storage||'-'),r.note]},
  rentals:{title:'租借品',fields:[['name','物品名稱','text'],['code','編號','text'],['borrower','借用人','text'],['out','借出日期','date'],['due','預計歸還','date'],['back','歸還日期','date'],['status','狀態','select',['可借用','借出中','維修中']]],head:r=>r.name,meta:r=>[r.code,'借用人：'+(r.borrower||'-'),'借出：'+(r.out||'-')+'／預計歸還：'+(r.due||'-')+'／歸還：'+(r.back||'-')]},
- daily:{title:'每日工作記錄表',fields:[['date','日期','date'],['item','工作項目','text'],['category','類別','select',['巡檢','清潔','維修','行政','活動支援','其他']],['place','地點','text'],['result','處理情形','textarea'],['status','狀態','select',['已完成','進行中','待處理']]],head:r=>r.item,meta:r=>[r.date,r.category,r.place,r.result]}
+ daily:{title:'每日工作記錄表',fields:[['date','日期','date'],['workerId','工作人員','user'],['item','工作項目','text'],['category','類別','select',['巡檢','清潔','維修','行政','活動支援','其他']],['place','地點','text'],['result','處理情形','textarea'],['status','狀態','select',['已完成','進行中','待處理']]],head:r=>r.item,meta:r=>[r.date,r.worker,r.category,r.place,r.result]}
 };
 const FOLDERS={
  dengue:{title:'登革熱防治',desc:'臺南市登革熱病媒蚊孳生源自我檢查表（30項）＋321巷登革熱孳清成果數量每週自主檢查表。重點：巡、倒、清、刷，清除積水容器，儲水容器每週刷洗。',
@@ -65,64 +122,172 @@ const FOLDERS={
  maintenance:{title:'保養工作紀錄',desc:'原日軍步兵第二聯隊官舍群管理維護計畫：每月／每年保養工作紀錄。異常標示位置並通知主管機關。',
   items:['周邊雜草修剪清除','周邊樹木巡視修剪','排水溝、陰井雜污物清理','屋面天溝落葉清理','地坪及壁面青苔污物清理','建築物植生物清除','建築外觀檢視','用電、照明、空調設備檢視','警報廣播設備查看','緊急照明燈、避難方向指示燈','滅火器數量、位置檢查','無障礙設備檢查','建築整體結構安全評估','漏水與泛潮觀察','牆體風化、裂縫劣化','木構件生物危害檢測','配電系統檢查','消防設備保養檢修','水塔或蓄水池清洗保養','備用發電機檢修','消防泵浦試運轉','陰井抽水馬達試運轉','自衛消防編組演練（每半年）']}
 };
-
-function overdue(r){return r.status!=='已改善'&&r.due&&r.due<today()}
-function rentalOverdue(r){return r.status==='借出中'&&!r.back&&r.due&&r.due<today()}
-function lowStock(r){return Number(r.qty||0)<=Number(r.safe||0)}
-function tag(t,cls){return `<span class="tag ${cls||''}">${esc(t)}</span>`}
-
-function render(){
- const app=document.getElementById('app');
- document.getElementById('nav').innerHTML=[['home','總覽'],['defects','缺失'],['supplies','備品'],['lost','遺失物'],['rentals','租借'],['daily','每日工作'],['compliance','文化局備查']]
-  .map(([k,v])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
- if(tab==='home'){
-  const d=db.defects;
-  const cards=[['待改善缺失',d.filter(r=>r.status==='待改善').length,1],['改善中缺失',d.filter(r=>r.status==='改善中').length,0],
-   ['逾期未改善',d.filter(overdue).length,1],['低庫存備品',db.supplies.filter(lowStock).length,1],
-   ['保管中遺失物',db.lost.filter(r=>r.status==='保管中').length,0],['逾期租借',db.rentals.filter(rentalOverdue).length,1]];
-  app.innerHTML=`<h2>總覽儀表板</h2><div class="grid">${cards.map(c=>`<div class="card ${c[2]&&c[1]?'alert':''}"><div class="num">${c[1]}</div><div class="lab">${c[0]}</div></div>`).join('')}</div>
-  <p class="meta" style="margin-top:14px">點下方分頁開始記錄。所有資料只存在這台裝置的瀏覽器，換裝置前請先匯出 CSV 備份。</p>`;
- } else if(tab==='compliance'){ renderCompliance(app); }
- else if(tab==='daily'){ renderDaily(app); }
- else renderModule(app,tab);
-}
-function go(k){tab=k;folder=null;render()}
-
-function renderModule(app,key){
- const m=MODULES[key],rows=db[key];
- app.innerHTML=`<h2>${m.title}</h2><div class="row"><button onclick="editRow('${key}')">＋ 新增</button>
- <button class="ghost" onclick="exportCSV('${key}')">匯出 CSV</button></div>`+
- (rows.length?rows.map(r=>`<div class="item"><h3>${esc(m.head(r))}${r.status?tag(r.status,r.status==='已改善'||r.status==='已歸還'?'green':''):''}
- ${key==='defects'&&overdue(r)?tag('逾期','red'):''}${key==='rentals'&&rentalOverdue(r)?tag('逾期未歸還','red'):''}${key==='supplies'&&lowStock(r)?tag('低庫存','red'):''}</h3>
- <div class="meta">${m.meta(r).filter(Boolean).map(esc).join('<br>')}</div>
- <div class="row">${key==='supplies'?`<button class="small ghost" onclick="adjust('${r.id}',1)">＋1</button><button class="small ghost" onclick="adjust('${r.id}',-1)">－1</button>`:''}
- <button class="small ghost" onclick="editRow('${key}','${r.id}')">編輯</button>
- <button class="small ghost" onclick="delRow('${key}','${r.id}')">刪除</button></div></div>`).join('')
- :'<div class="empty">尚無紀錄，點「新增」開始。</div>');
-}
-function adjust(id,d){const r=db.supplies.find(x=>x.id===id);r.qty=Math.max(0,Number(r.qty||0)+d);save();render()}
-
+const overdue=r=>r.status!=='已改善'&&r.due&&r.due<today();
+const dueToday=r=>r.status!=='已改善'&&r.due===today();
+const rentalOverdue=r=>r.status==='借出中'&&!r.back&&r.due&&r.due<today();
+const lowStock=r=>Number(r.qty||0)<=Number(r.safe||0);
+const tag=(t,cls)=>`<span class="tag ${cls||''}">${esc(t)}</span>`;
+const userName=id=>(db.users.find(u=>u.id===id)||{}).name||'';
 function weekRange(dateStr){
  const d=new Date((dateStr||today())+'T00:00:00');const day=(d.getDay()+6)%7;
  const mon=new Date(d);mon.setDate(d.getDate()-day);const sun=new Date(mon);sun.setDate(mon.getDate()+6);
  const f=x=>x.toISOString().slice(0,10);return[f(mon),f(sun)];
 }
+
+/* ---------- 登入 ---------- */
+function renderLogin(){
+ const act=db.users.filter(u=>u.active);
+ document.getElementById('root').innerHTML=`<div id="loginWrap"><div class="card">
+ <h2>321 後勤後台</h2><p class="meta">321巷藝術聚落・維運管理<br>請選擇人員並輸入 PIN 碼登入。</p>
+ <label>人員</label><select id="loginUser">${act.map(u=>`<option value="${u.id}">${esc(u.name)}（${ROLES[u.role]}）</option>`).join('')}</select>
+ <label>PIN 碼（4～8 位數字）</label><input id="loginPin" type="password" inputmode="numeric" autocomplete="off" placeholder="首次登入請設定 PIN">
+ <p class="meta" id="loginHint"></p>
+ <div class="row"><button onclick="doLogin()" style="flex:1">登入</button></div>
+ <div class="notice">權限說明：這是本機瀏覽器權限，資料與 PIN（雜湊後）存在這台裝置的 localStorage，各裝置不互通，不是伺服器級資安，不能防有心人直接查看程式碼或瀏覽器資料。正式多人共用需後端系統。</div>
+ </div></div>`;
+ const sel=document.getElementById('loginUser'),hint=document.getElementById('loginHint');
+ const upd=()=>{const u=db.users.find(x=>x.id===sel.value);hint.textContent=u&&!u.pinHash?'這位人員尚未設定 PIN，輸入後即完成首次設定。':''};
+ sel.onchange=upd;upd();
+}
+async function doLogin(){
+ const id=document.getElementById('loginUser').value,pin=document.getElementById('loginPin').value.trim();
+ const u=db.users.find(x=>x.id===id);
+ if(!u||!u.active)return alert('人員不存在或已停用');
+ if(!/^\d{4,8}$/.test(pin))return alert('PIN 請輸入 4～8 位數字');
+ const h=await hashPin(pin);
+ if(!u.pinHash){u.pinHash=h;save()}
+ else if(u.pinHash!==h)return alert('PIN 不正確');
+ sessionUserId=u.id;sessionStorage.setItem(SKEY,u.id);
+ logAct('登入系統');save();tab='home';render();
+}
+function logout(){sessionUserId=null;sessionStorage.removeItem(SKEY);render()}
+
+/* ---------- 主版面 ---------- */
+const NAV=[['home','今日工作'],['defects','缺失'],['supplies','備品'],['lost','遺失物'],['rentals','租借'],['daily','每日工作'],['compliance','文化局備查'],['users','人員管理']];
+function render(){
+ const u=me();
+ if(!u)return renderLogin();
+ const nav=NAV.filter(([k])=>k!=='users'||can('users'));
+ const navHtml=nav.map(([k,v])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
+ document.getElementById('root').innerHTML=`<div id="layout">
+ <aside id="sidebar"><div class="brand">321 後勤後台</div><div class="brand-sub">321巷藝術聚落・維運管理</div>${navHtml}</aside>
+ <div id="main">
+ <header><div><div class="t">321 後勤後台</div><div class="meta">${today()}</div></div>
+ <div class="u">${esc(u.name)}${u.title?'・'+esc(u.title):''}${tag(ROLES[u.role],'blue')}<br>
+ <button class="small ghost" onclick="changePin()" style="margin-top:4px">改 PIN</button>
+ <button class="small ghost" onclick="logout()" style="margin-top:4px">切換人員／登出</button></div></header>
+ <main id="app"></main></div></div>
+ <nav id="bottomnav">${navHtml}</nav>`;
+ const app=document.getElementById('app');
+ if(tab==='home')renderHome(app);
+ else if(tab==='compliance')renderCompliance(app);
+ else if(tab==='daily')renderDaily(app);
+ else if(tab==='users')renderUsers(app);
+ else renderModule(app,tab);
+}
+function go(k){tab=k;folder=null;render();window.scrollTo(0,0)}
+async function changePin(){
+ const old=prompt('輸入目前 PIN');if(old===null)return;
+ const u=me();
+ if(u.pinHash&&u.pinHash!==await hashPin(old.trim()))return alert('目前 PIN 不正確');
+ const np=prompt('輸入新 PIN（4～8 位數字）');if(np===null)return;
+ if(!/^\d{4,8}$/.test(np.trim()))return alert('PIN 請輸入 4～8 位數字');
+ u.pinHash=await hashPin(np.trim());logAct('變更自己的 PIN');save();alert('PIN 已更新');
+}
+
+/* ---------- 今日工作（首頁） ---------- */
+function renderHome(app){
+ const u=me(),d=db.defects;
+ const od=d.filter(overdue),dt=d.filter(dueToday);
+ const myDaily=db.daily.filter(r=>r.date===today()&&r.status!=='已完成');
+ const low=db.supplies.filter(lowStock),ro=db.rentals.filter(rentalOverdue);
+ const todoCount=od.length+dt.length+myDaily.length+low.length+ro.length;
+ const fixed=d.filter(r=>r.status==='已改善').length;
+ const fixRate=d.length?Math.round(fixed/d.length*100):100;
+ const [mon,sun]=weekRange(today());
+ const week=db.daily.filter(r=>r.date>=mon&&r.date<=sun);
+ const weekDone=week.filter(r=>r.status==='已完成').length;
+ const weekRate=week.length?Math.round(weekDone/week.length*100):0;
+ const cards=[['待改善缺失',d.filter(r=>r.status==='待改善').length,'defects'],['改善中缺失',d.filter(r=>r.status==='改善中').length,'defects'],
+  ['逾期未改善',od.length,'defects'],['低庫存備品',low.length,'supplies'],
+  ['保管中遺失物',db.lost.filter(r=>r.status==='保管中').length,'lost'],['逾期租借',ro.length,'rentals']];
+ const nextStatus={待改善:'改善中',改善中:'待驗收',待驗收:'已改善'};
+ const defectRow=r=>`<div class="item ${overdue(r)?'urgent':''}"><h3>${esc(r.location||'缺失')}${tag(r.status)}${overdue(r)?tag('逾期','red'):dueToday(r)?tag('今日到期','amber'):''}${r.priority==='緊急'?tag('緊急','red'):''}</h3>
+  <div class="meta">${esc(r.desc||'')}　負責人：${esc(r.owner||'-')}　預計改善：${esc(r.due||'-')}</div>
+  ${can('status','defects',r)&&nextStatus[r.status]&&(nextStatus[r.status]!=='已改善'||can('accept','defects',r))?`<div class="row"><button class="small" onclick="advanceDefect('${r.id}')">更新為「${nextStatus[r.status]}」</button></div>`:''}</div>`;
+ app.innerHTML=`<h2>今日工作</h2>
+ <p class="meta">${esc(u.name)}，今天共有 ${todoCount} 件待辦需要處理。</p>
+ <div class="row">
+ ${can('create','daily')?`<button onclick="editRow('daily')">＋ 新增今日工作</button>`:''}
+ ${can('create','defects')?`<button class="ghost" onclick="editRow('defects')">＋ 新增缺失</button>`:''}
+ </div>
+ ${od.length?`<h3 class="sec">🔴 逾期未改善（${od.length}）</h3>${od.map(defectRow).join('')}`:''}
+ ${dt.length?`<h3 class="sec">🟠 今日到期缺失（${dt.length}）</h3>${dt.map(defectRow).join('')}`:''}
+ <h3 class="sec">今日工作項目（${myDaily.length}）</h3>
+ ${myDaily.length?myDaily.map(r=>`<div class="item"><h3>${esc(r.item)}${tag(r.status,r.status==='進行中'?'amber':'')}</h3>
+  <div class="meta">${esc(r.category)}／${esc(r.place||'-')}　人員：${esc(r.worker||'-')}</div>
+  ${can('status','daily',r)?`<div class="row"><button class="small" onclick="completeDaily('${r.id}')">✓ 完成</button></div>`:''}</div>`).join('')
+  :'<div class="empty">今日尚無未完成工作項目。</div>'}
+ ${low.length?`<h3 class="sec">低庫存備品（${low.length}）</h3>${low.map(r=>`<div class="item urgent"><h3>${esc(r.name)}${tag('低庫存','red')}</h3><div class="meta">數量 ${esc(r.qty)} ${esc(r.unit||'')}（安全庫存 ${esc(r.safe)}）／${esc(r.place||'-')}</div></div>`).join('')}`:''}
+ ${ro.length?`<h3 class="sec">逾期租借（${ro.length}）</h3>${ro.map(r=>`<div class="item urgent"><h3>${esc(r.name)}${tag('逾期未歸還','red')}</h3><div class="meta">借用人：${esc(r.borrower||'-')}　預計歸還：${esc(r.due||'-')}</div></div>`).join('')}`:''}
+ <h3 class="sec">總覽</h3>
+ <div class="grid">${cards.map(c=>`<div class="card click ${c[1]&&(c[0].includes('逾期')||c[0].includes('低庫存'))?'alert':''}" onclick="go('${c[2]}')"><div class="num">${c[1]}</div><div class="lab">${c[0]}</div></div>`).join('')}</div>
+ <div class="grid" style="margin-top:10px">
+  <div class="card"><div class="lab">缺失改善率（${fixed}／${d.length}）</div><div class="num">${fixRate}%</div><div class="bar"><i class="${fixRate<50?'low':''}" style="width:${fixRate}%"></i></div></div>
+  <div class="card"><div class="lab">本週工作完成率（${weekDone}／${week.length}）</div><div class="num">${weekRate}%</div><div class="bar"><i class="${weekRate<50?'low':''}" style="width:${weekRate}%"></i></div></div>
+ </div>
+ <h3 class="sec">最近活動</h3>
+ ${db.activity.length?`<div class="card"><div class="meta">${db.activity.slice(0,10).map(a=>`${esc(a.at.slice(0,16).replace('T',' '))}　${esc(a.who)}：${esc(a.text)}`).join('<br>')}</div></div>`:'<div class="empty">尚無活動紀錄。</div>'}
+ <p class="meta" style="margin-top:14px">資料只存在這台裝置的瀏覽器（localStorage），各裝置不互通；換裝置前請先匯出 CSV 備份。</p>`;
+}
+function advanceDefect(id){
+ const r=db.defects.find(x=>x.id===id);if(!r||!can('status','defects',r))return;
+ const next={待改善:'改善中',改善中:'待驗收',待驗收:'已改善'}[r.status];
+ if(!next)return;
+ if(next==='已改善'&&!can('accept','defects',r))return alert('驗收需主管或管理員權限');
+ r.status=next;if(next==='已改善'&&!r.fixed)r.fixed=today();
+ r.updatedAt=new Date().toISOString();logAct(`缺失「${r.location||''}」更新為${next}`);save();render();
+}
+function completeDaily(id){
+ const r=db.daily.find(x=>x.id===id);if(!r||!can('status','daily',r))return;
+ r.status='已完成';r.updatedAt=new Date().toISOString();logAct(`完成工作「${r.item}」`);save();render();
+}
+
+/* ---------- 一般模組 ---------- */
+function renderModule(app,key){
+ const m=MODULES[key],rows=db[key];
+ app.innerHTML=`<h2>${m.title}</h2><div class="row">
+ ${can('create',key)?`<button onclick="editRow('${key}')">＋ 新增</button>`:''}
+ ${can('export',key)?`<button class="ghost" onclick="exportCSV('${key}')">匯出 CSV</button>`:''}</div>`+
+ (rows.length?rows.map(r=>`<div class="item"><h3>${esc(m.head(r))}${r.status?tag(r.status,r.status==='已改善'||r.status==='已歸還'?'green':''):''}
+ ${key==='defects'&&overdue(r)?tag('逾期','red'):''}${key==='rentals'&&rentalOverdue(r)?tag('逾期未歸還','red'):''}${key==='supplies'&&lowStock(r)?tag('低庫存','red'):''}</h3>
+ <div class="meta">${m.meta(r).filter(Boolean).map(esc).join('<br>')}</div>
+ <div class="row">${key==='supplies'&&can('edit',key,r)?`<button class="small ghost" onclick="adjust('${r.id}',1)">＋1</button><button class="small ghost" onclick="adjust('${r.id}',-1)">－1</button>`:''}
+ ${key==='defects'&&r.status!=='已改善'&&can('status',key,r)?`<button class="small" onclick="advanceDefect('${r.id}')">更新狀態</button>`:''}
+ ${can('edit',key,r)?`<button class="small ghost" onclick="editRow('${key}','${r.id}')">編輯</button>`:''}
+ ${can('delete',key,r)?`<button class="small ghost" onclick="delRow('${key}','${r.id}')">刪除</button>`:''}</div></div>`).join('')
+ :'<div class="empty">尚無紀錄。</div>');
+}
+function adjust(id,d){const r=db.supplies.find(x=>x.id===id);if(!can('edit','supplies',r))return;r.qty=Math.max(0,Number(r.qty||0)+d);logAct(`備品「${r.name}」數量調整為 ${r.qty}`);save();render()}
+
 function renderDaily(app){
  const rows=[...db.daily].sort((a,b)=>a.date<b.date?-1:1);
  const [mon,sun]=weekRange(today());
  const week=rows.filter(r=>r.date>=mon&&r.date<=sun);
  const byDate={};week.forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r)});
- app.innerHTML=`<h2>每日工作記錄表</h2><div class="row"><button onclick="editRow('daily')">＋ 新增今日工作</button>
- <button class="ghost" onclick="exportCSV('daily')">匯出 CSV</button></div>
- ${rows.length?`<table><tr><th>日期</th><th>工作項目</th><th>類別</th><th>地點</th><th>處理情形</th><th>狀態</th><th></th></tr>
- ${rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.item)}</td><td>${esc(r.category)}</td><td>${esc(r.place)}</td><td>${esc(r.result)}</td><td>${esc(r.status)}</td>
- <td><button class="small ghost" onclick="editRow('daily','${r.id}')">編輯</button> <button class="small ghost" onclick="delRow('daily','${r.id}')">刪除</button></td></tr>`).join('')}</table>`
+ app.innerHTML=`<h2>每日工作記錄表</h2><div class="row">
+ ${can('create','daily')?`<button onclick="editRow('daily')">＋ 新增今日工作</button>`:''}
+ ${can('export','daily')?`<button class="ghost" onclick="exportCSV('daily')">匯出 CSV</button>`:''}</div>
+ ${rows.length?`<div style="overflow-x:auto"><table><tr><th>日期</th><th>人員</th><th>工作項目</th><th>類別</th><th>地點</th><th>處理情形</th><th>狀態</th><th></th></tr>
+ ${rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.worker||'-')}</td><td>${esc(r.item)}</td><td>${esc(r.category)}</td><td>${esc(r.place)}</td><td>${esc(r.result)}</td><td>${esc(r.status)}</td>
+ <td>${r.status!=='已完成'&&can('status','daily',r)?`<button class="small" onclick="completeDaily('${r.id}')">完成</button> `:''}${can('edit','daily',r)?`<button class="small ghost" onclick="editRow('daily','${r.id}')">編輯</button> `:''}${can('delete','daily',r)?`<button class="small ghost" onclick="delRow('daily','${r.id}')">刪除</button>`:''}</td></tr>`).join('')}</table></div>`
  :'<div class="empty">尚無紀錄。</div>'}
- <h2 style="margin-top:22px">週工作表（${mon} ～ ${sun}）</h2>
+ <h3 class="sec">週工作表（${mon} ～ ${sun}）</h3>
  <p class="meta">本週共 ${week.length} 項，已完成 ${week.filter(r=>r.status==='已完成').length} 項。</p>
- ${Object.keys(byDate).sort().map(dt=>`<div class="item"><h3>${dt}</h3><div class="meta">${byDate[dt].map(r=>`・${esc(r.item)}（${esc(r.category)}／${esc(r.place||'-')}）${esc(r.result||'')}［${esc(r.status)}］`).join('<br>')}</div></div>`).join('')||'<div class="empty">本週尚無工作紀錄。</div>'}`;
+ ${Object.keys(byDate).sort().map(dt=>`<div class="item"><h3>${dt}</h3><div class="meta">${byDate[dt].map(r=>`・${esc(r.item)}（${esc(r.worker||'-')}／${esc(r.category)}／${esc(r.place||'-')}）${esc(r.result||'')}［${esc(r.status)}］`).join('<br>')}</div></div>`).join('')||'<div class="empty">本週尚無工作紀錄。</div>'}`;
 }
 
+/* ---------- 文化局備查 ---------- */
 function renderCompliance(app){
  if(!folder){
   app.innerHTML=`<h2>文化局備查</h2><div class="grid">${Object.entries(FOLDERS).map(([k,f])=>
@@ -133,49 +298,118 @@ function renderCompliance(app){
  const f=FOLDERS[folder],rows=db.compliance[folder];
  app.innerHTML=`<div class="row"><button class="ghost small" onclick="folder=null;render()">← 資料夾</button></div>
  <h2>${f.title}</h2><p class="meta">${esc(f.desc)}</p>
- <div class="row"><button onclick="editCompliance()">＋ 新增巡檢紀錄</button>
- <button class="ghost" onclick="exportCompliance()">匯出 CSV</button></div>
+ <div class="row">${can('create','compliance')?`<button onclick="editCompliance()">＋ 新增巡檢紀錄</button>`:''}
+ ${can('export','compliance')?`<button class="ghost" onclick="exportCompliance()">匯出 CSV</button>`:''}</div>
  ${rows.length?rows.map(r=>`<div class="item"><h3>${esc(r.date)}${tag(r.status,r.status==='已完成'?'green':'')}</h3>
  <div class="meta">檢查人員：${esc(r.inspector||'-')}<br>有：${(r.yes||[]).map(esc).join('、')||'無'}<br>${esc(r.note||'')}</div>
- <div class="row"><button class="small ghost" onclick="delCompliance('${r.id}')">刪除</button></div></div>`).join('')
+ ${can('delete','compliance',r)?`<div class="row"><button class="small ghost" onclick="delCompliance('${r.id}')">刪除</button></div>`:''}</div>`).join('')
  :'<div class="empty">尚無紀錄。</div>'}
- <h2 style="margin-top:20px">檢查項目清單</h2><div class="card"><div class="meta">${f.items.map((i,n)=>`${n+1}. ${esc(i)}`).join('<br>')}</div></div>`;
+ <h3 class="sec">檢查項目清單</h3><div class="card"><div class="meta">${f.items.map((i,n)=>`${n+1}. ${esc(i)}`).join('<br>')}</div></div>`;
 }
 
+/* ---------- 人員管理（管理員） ---------- */
+function renderUsers(app){
+ if(!can('users')){app.innerHTML='<div class="empty">無權限查看人員管理。</div>';return}
+ app.innerHTML=`<h2>人員管理</h2>
+ <div class="notice">權限分級：<b>管理員</b>全部功能含人員與權限；<b>主管</b>查看全部、指派負責人、驗收、匯出；<b>人員</b>新增/更新自己的工作與缺失、查看全部；<b>唯讀</b>只能查看。<br>
+ 這是本機瀏覽器權限，資料存 localStorage、各裝置不互通，不是伺服器級資安，不能防有心人直接看程式碼。正式多人共用需後端。</div>
+ <div class="row"><button onclick="editUser()">＋ 新增人員</button></div>
+ ${db.users.map(u=>`<div class="item"><h3>${esc(u.name)}${tag(ROLES[u.role],'blue')}${u.active?tag('啟用','green'):tag('已停用','red')}${u.pinHash?'':tag('未設 PIN','amber')}</h3>
+ <div class="meta">職稱：${esc(u.title||'-')}　聯絡方式：${esc(u.contact||'-')}</div>
+ <div class="row"><button class="small ghost" onclick="editUser('${u.id}')">編輯</button>
+ <button class="small ghost" onclick="resetPin('${u.id}')">重設 PIN</button>
+ ${u.id!==me().id?`<button class="small ghost" onclick="toggleUser('${u.id}')">${u.active?'停用':'啟用'}</button>`:''}</div></div>`).join('')}`;
+}
+function editUser(id){
+ if(!can('users'))return;
+ const u=db.users.find(x=>x.id===id)||{role:'staff',active:true};
+ openForm(`<h2>${id?'編輯':'新增'}人員</h2>
+ <label>姓名</label><input name="name" value="${esc(u.name||'')}" required>
+ <label>職稱</label><input name="title" value="${esc(u.title||'')}">
+ <label>角色權限</label><select name="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select>
+ <label>聯絡方式（選填）</label><input name="contact" value="${esc(u.contact||'')}">
+ <label>啟用狀態</label><select name="active"><option value="1" ${u.active?'selected':''}>啟用</option><option value="0" ${!u.active?'selected':''}>停用</option></select>
+ ${id?'':'<label>初始 PIN（選填，4～8 位數字；留空則首次登入自行設定）</label><input name="pin" type="password" inputmode="numeric">'}
+ `,async fd=>{
+  const name=fd.get('name').trim();if(!name)return alert('請填姓名');
+  const pin=fd.get('pin');
+  if(pin&&!/^\d{4,8}$/.test(pin.trim()))return alert('PIN 請輸入 4～8 位數字');
+  if(id){Object.assign(u,{name,title:fd.get('title'),role:fd.get('role'),contact:fd.get('contact'),active:fd.get('active')==='1'});logAct(`編輯人員「${name}」`)}
+  else{const nu={id:uid(),name,title:fd.get('title'),role:fd.get('role'),contact:fd.get('contact'),active:fd.get('active')==='1',pinHash:pin?await hashPin(pin.trim()):null};db.users.push(nu);logAct(`新增人員「${name}」（${ROLES[nu.role]}）`)}
+ });
+}
+function resetPin(id){
+ if(!can('users'))return;
+ const u=db.users.find(x=>x.id===id);
+ if(confirm(`確定重設「${u.name}」的 PIN？下次登入需重新設定。`)){u.pinHash=null;logAct(`重設「${u.name}」的 PIN`);save();render()}
+}
+function toggleUser(id){
+ if(!can('users'))return;
+ const u=db.users.find(x=>x.id===id);u.active=!u.active;
+ logAct(`${u.active?'啟用':'停用'}人員「${u.name}」`);save();render();
+}
+
+/* ---------- 表單 ---------- */
 function openForm(html,onSubmit){
  const dlg=document.getElementById('dlg'),form=document.getElementById('form');
  form.innerHTML=html+`<div class="row"><button type="submit">儲存</button>
  <button type="button" class="ghost" onclick="document.getElementById('dlg').close()">取消</button></div>`;
- form.onsubmit=e=>{e.preventDefault();onSubmit(new FormData(form));dlg.close();save();render()};
+ form.onsubmit=async e=>{e.preventDefault();await onSubmit(new FormData(form));dlg.close();save();render()};
  dlg.showModal();
 }
 function editRow(key,id){
  const m=MODULES[key],r=db[key].find(x=>x.id===id)||{};
+ if(id?!can('edit',key,r):!can('create',key))return alert('無權限');
+ const u=me(),canAssign=can('assign',key,r);
  openForm(`<h2>${id?'編輯':'新增'}${m.title}</h2>`+m.fields.map(([name,label,type,opts])=>{
-  const v=r[name]??(type==='date'?today():'');
-  if(type==='select')return `<label>${label}</label><select name="${name}">${opts.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+  let v=r[name];
+  if(v===undefined||v===''){v=type==='date'?today():(type==='user'?u.id:'')}
+  if(type==='user'){
+   if(!canAssign)return `<label>${label}</label><input value="${esc(userName(v)||u.name)}" disabled><input type="hidden" name="${name}" value="${esc(v||u.id)}">`;
+   return `<label>${label}</label><select name="${name}">${db.users.filter(x=>x.active).map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc(x.name)}（${ROLES[x.role]}）</option>`).join('')}</select>`;
+  }
+  if(type==='select'){
+   let list=opts;
+   if(key==='defects'&&name==='status'&&!can('accept',key,r))list=opts.filter(o=>o!=='已改善'||r.status==='已改善');
+   return `<label>${label}</label><select name="${name}">${list.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+  }
   if(type==='textarea')return `<label>${label}</label><textarea name="${name}" rows="3">${esc(v)}</textarea>`;
   return `<label>${label}</label><input name="${name}" type="${type}" value="${esc(v)}">`;
  }).join(''),fd=>{
   const obj={id:id||uid()};m.fields.forEach(([n])=>obj[n]=fd.get(n));
-  if(id)Object.assign(r,obj);else db[key].push(obj);
+  if(key==='defects')obj.owner=userName(obj.ownerId);
+  if(key==='daily')obj.worker=userName(obj.workerId);
+  obj.updatedAt=new Date().toISOString();
+  if(id){Object.assign(r,obj);logAct(`編輯${m.title}「${m.head(r)}」`)}
+  else{obj.createdBy=u.id;obj.createdByName=u.name;db[key].push(obj);logAct(`新增${m.title}「${m.head(obj)}」`)}
  });
 }
-function delRow(key,id){if(confirm('確定刪除這筆紀錄？')){db[key]=db[key].filter(x=>x.id!==id);save();render()}}
+function delRow(key,id){
+ const r=db[key].find(x=>x.id===id);
+ if(!can('delete',key,r))return alert('無權限');
+ if(confirm('確定刪除這筆紀錄？')){db[key]=db[key].filter(x=>x.id!==id);logAct(`刪除${MODULES[key].title}「${MODULES[key].head(r)}」`);save();render()}
+}
 function editCompliance(){
+ if(!can('create','compliance'))return alert('無權限');
  const f=FOLDERS[folder];
  openForm(`<h2>新增${f.title}巡檢紀錄</h2>
  <label>檢查日期</label><input name="date" type="date" value="${today()}">
- <label>檢查人員</label><input name="inspector" type="text">
+ <label>檢查人員</label><input name="inspector" type="text" value="${esc(me().name)}">
  <label>狀態</label><select name="status"><option>已完成</option><option>待處理</option></select>
  <label>勾選「有」的項目（未勾視為無）</label>
  ${f.items.map((i,n)=>`<label style="color:var(--ink)"><input type="checkbox" name="yes" value="${esc(i)}" style="width:auto"> ${n+1}. ${esc(i)}</label>`).join('')}
  <label>備註／改善措施</label><textarea name="note" rows="3"></textarea>`,fd=>{
-  db.compliance[folder].push({id:uid(),date:fd.get('date'),inspector:fd.get('inspector'),status:fd.get('status'),yes:fd.getAll('yes'),note:fd.get('note')});
+  db.compliance[folder].push({id:uid(),date:fd.get('date'),inspector:fd.get('inspector'),status:fd.get('status'),yes:fd.getAll('yes'),note:fd.get('note'),createdBy:me().id});
+  logAct(`新增${f.title}巡檢紀錄`);
  });
 }
-function delCompliance(id){if(confirm('確定刪除這筆紀錄？')){db.compliance[folder]=db.compliance[folder].filter(x=>x.id!==id);save();render()}}
+function delCompliance(id){
+ const r=db.compliance[folder].find(x=>x.id===id);
+ if(!can('delete','compliance',r))return alert('無權限');
+ if(confirm('確定刪除這筆紀錄？')){db.compliance[folder]=db.compliance[folder].filter(x=>x.id!==id);logAct(`刪除${FOLDERS[folder].title}巡檢紀錄`);save();render()}
+}
 
+/* ---------- CSV ---------- */
 function download(name,text){
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}));
@@ -183,14 +417,20 @@ function download(name,text){
 }
 const csvCell=v=>`"${String(v??'').replace(/"/g,'""')}"`;
 function exportCSV(key){
- const m=MODULES[key],head=m.fields.map(f=>f[1]).join(',');
- const lines=db[key].map(r=>m.fields.map(f=>csvCell(r[f[0]])).join(','));
+ if(!can('export',key))return alert('無匯出權限');
+ const m=MODULES[key];
+ const val=(r,f)=>f[2]==='user'?userName(r[f[0]]):r[f[0]];
+ const head=m.fields.map(f=>f[1]).join(',');
+ const lines=db[key].map(r=>m.fields.map(f=>csvCell(val(r,f))).join(','));
  download(`${m.title}_${today()}.csv`,[head,...lines].join('\n'));
+ logAct(`匯出${m.title} CSV`);save();
 }
 function exportCompliance(){
+ if(!can('export','compliance'))return alert('無匯出權限');
  const f=FOLDERS[folder];
  const lines=db.compliance[folder].map(r=>[r.date,r.inspector,r.status,(r.yes||[]).join('、'),r.note].map(csvCell).join(','));
  download(`${f.title}巡檢紀錄_${today()}.csv`,['日期,檢查人員,狀態,有（項目）,備註',...lines].join('\n'));
+ logAct(`匯出${f.title} CSV`);save();
 }
 render();
 </script>
