@@ -447,12 +447,44 @@ function renderUsers(app){
  app.innerHTML=`<h2>人員管理</h2>
  <div class="notice">權限分級：<b>管理員</b>全部功能含人員與權限；<b>主管</b>查看全部、指派負責人、驗收、匯出；<b>人員</b>新增/更新自己的工作與缺失、查看全部；<b>唯讀</b>只能查看。<br>
  這是本機瀏覽器權限，資料存 localStorage、各裝置不互通，不是伺服器級資安，不能防有心人直接看程式碼。正式多人共用需後端。</div>
- <div class="row"><button onclick="editUser()">＋ 新增人員</button></div>
+ <div class="row"><button onclick="editUser()">＋ 新增人員</button>
+ <button class="ghost" onclick="exportUsers()">匯出人員設定檔</button>
+ <button class="ghost" onclick="document.getElementById('usersFile').click()">匯入人員設定檔</button>
+ <input id="usersFile" type="file" accept=".json,application/json" style="display:none" onchange="importUsersFile(this)"></div>
+ <p class="meta">同事的手機不會自動同步這份名單：先在這裡建好人員，匯出設定檔傳給同事，同事在自己手機的「人員管理」匯入，就會有相同姓名與角色（不含 PIN 與聯絡方式，各自首次登入自設 PIN）。工作紀錄仍存在各自裝置、不互通。</p>
  ${db.users.map(u=>`<div class="item"><h3>${esc(u.name)}${tag(ROLES[u.role],'blue')}${u.active?tag('啟用','green'):tag('已停用','red')}${u.pinHash?'':tag('未設 PIN','amber')}</h3>
  <div class="meta">職稱：${esc(u.title||'-')}　聯絡方式：${esc(u.contact||'-')}</div>
  <div class="row"><button class="small ghost" onclick="editUser('${u.id}')">編輯</button>
  <button class="small ghost" onclick="resetPin('${u.id}')">重設 PIN</button>
  ${u.id!==me().id?`<button class="small ghost" onclick="toggleUser('${u.id}')">${u.active?'停用':'啟用'}</button>`:''}</div></div>`).join('')}`;
+}
+/* 人員設定檔匯出／匯入：只含姓名、職稱、角色、啟用狀態，不含 PIN 與聯絡方式 */
+function exportUsers(){
+ if(!can('users'))return alert('無權限');
+ const data={type:'321-users',version:1,exportedAt:new Date().toISOString(),
+  users:db.users.map(u=>({id:u.id,name:u.name,title:u.title||'',role:u.role,active:!!u.active}))};
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));
+ a.download=`321人員設定檔_${today()}.json`;a.click();URL.revokeObjectURL(a.href);
+ logAct('匯出人員設定檔');save();
+}
+async function importUsersFile(input){
+ const file=input.files&&input.files[0];input.value='';
+ if(!file||!can('users'))return;
+ let data;try{data=JSON.parse(await file.text())}catch(e){return alert('檔案讀取失敗，請確認是人員設定檔 JSON。')}
+ if(!data||data.type!=='321-users'||!Array.isArray(data.users))return alert('這不是 321 人員設定檔。');
+ const valid=data.users.filter(u=>u&&typeof u.name==='string'&&u.name.trim()&&ROLES[u.role]);
+ if(!valid.length)return alert('設定檔裡沒有可用的人員資料。');
+ if(!confirm(`匯入 ${valid.length} 位人員？同名或同編號者會更新職稱與角色，原有 PIN 與聯絡方式保留；你目前登入的帳號不會被更動。`))return;
+ let added=0,updated=0,skipped=0;
+ valid.forEach(u=>{
+  const exist=db.users.find(x=>(u.id&&x.id===u.id)||x.name===u.name.trim());
+  if(exist&&exist.id===me().id){skipped++;return}
+  if(exist){Object.assign(exist,{name:u.name.trim(),title:u.title||'',role:u.role,active:u.active!==false});updated++}
+  else{db.users.push({id:(u.id&&!db.users.some(x=>x.id===u.id))?u.id:uid(),name:u.name.trim(),title:u.title||'',role:u.role,contact:'',active:u.active!==false,pinHash:null});added++}
+ });
+ logAct(`匯入人員設定檔（新增 ${added}、更新 ${updated}）`);save();render();
+ alert(`匯入完成：新增 ${added} 位、更新 ${updated} 位${skipped?`、略過目前帳號 ${skipped} 位`:''}。`);
 }
 function editUser(id){
  if(!can('users'))return;
