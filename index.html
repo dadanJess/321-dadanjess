@@ -5,53 +5,77 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>321 後勤後台</title>
 <style>
-:root{--bg:#f4f1ea;--card:#fff;--ink:#26221c;--muted:#7a7264;--accent:#8f3a26;--accent2:#31556b;--line:#e3dacb;--red:#b3261e;--green:#2e6b3e;--amber:#9a6a12;--sidebar:#2b2620}
+:root{--bg:#eceeec;--card:#fff;--ink:#262b28;--muted:#6d7670;--accent:#47665c;--accent2:#31556b;--line:#c7d0ca;--red:#b3261e;--green:#2e6b3e;--amber:#9a6a12;--sidebar:#3d4a45;--head:#4f625c;--lab:#e7ebe8}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}
 button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer}
 button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 button.small{padding:5px 12px;font-size:13px}button:disabled{opacity:.45;cursor:not-allowed}
 input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:#fff}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-h2{font-size:19px;margin:4px 0 10px}h3.sec{font-size:16px;margin:20px 0 8px}
+h2{font-size:19px;margin:4px 0 10px}h3.sec{font-size:16px;margin:20px 0 8px;border-left:5px solid var(--head);padding-left:8px}
 .meta{color:var(--muted);font-size:13px;line-height:1.6}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.tag{display:inline-block;background:#f0e8da;border-radius:999px;padding:1px 10px;font-size:12px;margin-left:6px;vertical-align:middle}
+.tag{display:inline-block;background:#e7ebe8;border-radius:999px;padding:1px 10px;font-size:12px;margin-left:6px;vertical-align:middle}
 .tag.red{background:#f9e2de;color:var(--red)}.tag.green{background:#e2efe4;color:var(--green)}.tag.amber{background:#f7ecd2;color:var(--amber)}.tag.blue{background:#e0e9ef;color:var(--accent2)}
-/* 版面：桌面側邊欄、手機底部導覽 */
-#layout{display:flex;min-height:100vh}
-#sidebar{width:210px;background:var(--sidebar);color:#e9e2d5;padding:18px 12px;flex:none;position:sticky;top:0;height:100vh}
+/* 版面：主選項在左邊（桌面寬欄、手機窄欄圖示+短字），內容在右 */
+#layout{display:flex;min-height:100vh;align-items:flex-start}
+#sidebar{width:212px;background:var(--sidebar);color:#e6ece8;padding:16px 10px;flex:none;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;scrollbar-width:thin}
 #sidebar .brand{font-size:18px;font-weight:700;padding:2px 8px 4px}
-#sidebar .brand-sub{font-size:12px;color:#b7ab95;padding:0 8px 14px;border-bottom:1px solid #453d31;margin-bottom:12px}
-#sidebar button{display:block;width:100%;text-align:left;background:none;color:#d8cfbc;padding:14px 12px;border-radius:10px;font-size:17px;margin-bottom:4px}
-#sidebar button.on{background:var(--accent);color:#fff;font-weight:700}
+#sidebar .brand-sub{font-size:12px;color:#aebbb3;padding:0 8px 14px;border-bottom:1px solid #55665e;margin-bottom:12px}
+#sidebar button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;color:#d5ded8;padding:13px 12px;border-radius:8px;font-size:16px;margin-bottom:4px;min-height:50px}
+#sidebar button .ic{font-size:19px;flex:none}
+#sidebar button:hover{background:#4a5a53}
+#sidebar button.on{background:#fff;color:var(--sidebar);font-weight:800;box-shadow:inset 4px 0 0 #d8a24a}
 #main{flex:1;min-width:0}
 header{padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px}
 header .t{font-weight:700;font-size:17px}header .u{font-size:13px;color:var(--muted);text-align:right}
 main{padding:16px;max-width:980px;margin:0 auto}
-#bottomnav{display:none}
 @media(max-width:760px){
- #sidebar{display:none}body{padding-bottom:92px}
- #bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--line);overflow-x:auto;z-index:6;scrollbar-width:none}
- #bottomnav::-webkit-scrollbar{display:none}
- #bottomnav button{flex:1 0 auto;min-width:84px;min-height:68px;background:none;color:var(--muted);border-radius:0;padding:8px 10px;font-size:17px;font-weight:600;white-space:nowrap;line-height:1.25}
- #bottomnav button .ic{display:block;font-size:20px;line-height:1.2}
- #bottomnav button.on{color:#fff;background:var(--accent);font-weight:800}
+ /* 手機：左邊窄選單欄，圖示在上、短字在下，可上下捲動 */
+ #sidebar{width:78px;padding:10px 6px}
+ #sidebar .brand{font-size:16px;text-align:center;padding:2px 0}
+ #sidebar .brand-sub{display:none}
+ #sidebar button{flex-direction:column;gap:3px;text-align:center;padding:10px 2px;font-size:13px;font-weight:600;min-height:58px;line-height:1.25}
+ #sidebar button .ic{font-size:21px}
+ #sidebar button.on{box-shadow:inset 0 -3px 0 #d8a24a}
+ main{padding:12px 10px}
+ header{padding:10px 12px}
 }
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
 .card .num{font-size:28px;font-weight:700}.card .lab{color:var(--muted);font-size:13px}
 .card.alert .num{color:var(--red)}.card.click{cursor:pointer}
-.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
 .item h3{margin:0 0 4px;font-size:16px}
 .item.urgent{border-left:5px solid var(--red)}
-.bar{height:10px;background:#eee5d4;border-radius:999px;overflow:hidden;margin:6px 0}
+.bar{height:10px;background:#e2e7e3;border-radius:999px;overflow:hidden;margin:6px 0}
 .bar i{display:block;height:100%;background:var(--green)}
 .bar i.low{background:var(--red)}
 table{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
 th,td{border:1px solid var(--line);padding:7px;text-align:left;vertical-align:top}
-th{background:#f0e8da}.empty{color:var(--muted);text-align:center;padding:26px 0}
+th{background:var(--head);color:#fff}.empty{color:var(--muted);text-align:center;padding:26px 0}
 .folder{cursor:pointer}.folder:hover{border-color:var(--accent)}
-dialog{border:0;border-radius:14px;padding:20px;width:min(94vw,540px);max-height:90vh;overflow:auto}
+dialog{border:0;border-radius:10px;padding:18px;width:min(96vw,780px);max-height:92vh;overflow:auto}
+dialog h2{font-size:20px;margin:2px 0 12px}
+/* Ragic 式表格表單：分區標題列＋標籤格/輸入格，兩欄並排 */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);background:#fff;margin-bottom:14px}
+.fsec{grid-column:1/-1;background:var(--head);color:#fff;font-weight:700;font-size:15px;padding:8px 12px;letter-spacing:1px}
+.fcell{display:grid;grid-template-columns:112px 1fr;border-top:1px solid var(--line);min-width:0}
+.fcell.wide{grid-column:1/-1}
+.flab{background:var(--lab);border-right:1px solid var(--line);padding:10px;font-size:14px;font-weight:600;display:flex;align-items:center;line-height:1.4}
+.fin{padding:6px;min-width:0;display:flex;align-items:center}
+.fin input,.fin select,.fin textarea{border:1px solid #b6c1ba;border-radius:4px;padding:9px;font-size:15px;background:#fff}
+.req{color:var(--red);font-weight:800;margin-right:3px}
+.fchecks{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;width:100%}
+.fchecks label{display:flex;gap:8px;align-items:flex-start;margin:5px 0;font-size:14px;color:var(--ink)}
+.fchecks input{width:auto;margin-top:3px;flex:none}
+@media(max-width:760px){
+ .fgrid{grid-template-columns:1fr}
+ .fcell{grid-template-columns:98px 1fr}
+ .flab{font-size:13px;padding:9px 8px}
+ .fchecks{grid-template-columns:1fr}
+ dialog{padding:12px}
+}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 details{margin-top:6px}details summary{cursor:pointer;color:var(--accent2);font-size:14px;padding:4px 0}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
@@ -59,7 +83,7 @@ details{margin-top:6px}details summary{cursor:pointer;color:var(--accent2);font-
 .bigTitle{font-size:26px;margin:10px 0 6px}
 .segTabs{display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px;gap:5px;margin:6px 0 16px;box-shadow:0 1px 4px rgba(60,45,30,.06)}
 .segTabs button{flex:1;min-height:56px;border-radius:999px;background:none;color:var(--muted);font-size:17px;font-weight:700}
-.segTabs button.on{background:#1d1a16;color:#fff}
+.segTabs button.on{background:var(--head);color:#fff}
 .reportCard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 1px 5px rgba(60,45,30,.05)}
 .reportCard h3{font-size:20px;margin:0 0 10px}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#5b7a63;margin-right:6px;vertical-align:middle}
@@ -72,7 +96,7 @@ details{margin-top:6px}details summary{cursor:pointer;color:var(--accent2);font-
 .calCell{background:#fff;border:1px solid var(--line);border-radius:12px;min-height:70px;padding:6px;cursor:pointer;overflow:hidden}
 .calCell.blank{background:transparent;border:0;cursor:default}
 .calCell.today{border:2px solid var(--accent)}
-.calCell.sel{background:#f7e9e2;outline:2px solid var(--accent)}
+.calCell.sel{background:#e4ece7;outline:2px solid var(--accent)}
 .calCell .d{font-weight:800;font-size:15px}
 .calCell.today .d{color:var(--accent)}
 .calEv{display:block;background:var(--accent);color:#fff;border-radius:6px;font-size:11px;line-height:1.35;padding:1px 5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -274,8 +298,7 @@ function render(){
  <div class="u">${esc(u.name)}${u.title?'・'+esc(u.title):''}${tag(ROLES[u.role],'blue')}<br>
  <button class="small ghost" onclick="changePin()" style="margin-top:4px">改 PIN</button>
  <button class="small ghost" onclick="logout()" style="margin-top:4px">切換人員／登出</button></div></header>
- <main id="app"></main></div></div>
- <nav id="bottomnav">${navHtml}</nav>`;
+ <main id="app"></main></div></div>`;
  const app=document.getElementById('app');
  if(tab==='home')renderHome(app);
  else if(tab==='compliance')renderCompliance(app);
@@ -658,17 +681,20 @@ async function importUsersFile(input){
 function editUser(id){
  if(!can('users'))return;
  const u=db.users.find(x=>x.id===id)||{role:'staff',active:true};
- openForm(`<h2>${id?'編輯':'新增'}人員</h2>
- <label>姓名</label><input name="name" value="${esc(u.name||'')}" required>
- <label>職稱</label><input name="title" value="${esc(u.title||'')}">
- <label>角色權限</label><select name="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select>
- <label>聯絡方式（選填）</label><input name="contact" value="${esc(u.contact||'')}">
- <label>啟用狀態</label><select name="active"><option value="1" ${u.active?'selected':''}>啟用</option><option value="0" ${!u.active?'selected':''}>停用</option></select>
- ${id?'':'<label>初始 PIN（選填，4～8 位數字；留空則首次登入自行設定）</label><input name="pin" type="password" inputmode="numeric">'}
- `,async fd=>{
-  const name=fd.get('name').trim();if(!name)return alert('請填姓名');
+ const sections=[
+  {title:'基本資訊',cells:[
+   {label:'姓名',req:true,html:`<input name="name" value="${esc(u.name||'')}" required>`},
+   {label:'職稱',html:`<input name="title" value="${esc(u.title||'')}">`},
+   {label:'角色權限',req:true,html:`<select name="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select>`},
+   {label:'啟用狀態',html:`<select name="active"><option value="1" ${u.active?'selected':''}>啟用</option><option value="0" ${!u.active?'selected':''}>停用</option></select>`}]},
+  {title:'聯絡與登入',cells:[
+   {label:'聯絡方式（選填）',wide:true,html:`<input name="contact" value="${esc(u.contact||'')}">`},
+   ...(id?[]:[{label:'初始 PIN（選填）',wide:true,html:`<input name="pin" type="password" inputmode="numeric" placeholder="4～8 位數字；留空則首次登入自行設定">`}])]}
+ ];
+ openForm(`<h2>${id?'編輯':'新增'}人員</h2>`+formTable(sections),async fd=>{
+  const name=fd.get('name').trim();if(!name){alert('請填姓名');return false}
   const pin=fd.get('pin');
-  if(pin&&!/^\d{4,8}$/.test(pin.trim()))return alert('PIN 請輸入 4～8 位數字');
+  if(pin&&!/^\d{4,8}$/.test(pin.trim())){alert('PIN 請輸入 4～8 位數字');return false}
   if(id){Object.assign(u,{name,title:fd.get('title'),role:fd.get('role'),contact:fd.get('contact'),active:fd.get('active')==='1'});logAct(`編輯人員「${name}」`)}
   else{const nu={id:uid(),name,title:fd.get('title'),role:fd.get('role'),contact:fd.get('contact'),active:fd.get('active')==='1',pinHash:pin?await hashPin(pin.trim()):null};db.users.push(nu);logAct(`新增人員「${name}」（${ROLES[nu.role]}）`)}
  });
@@ -684,34 +710,58 @@ function toggleUser(id){
  logAct(`${u.active?'啟用':'停用'}人員「${u.name}」`);save();render();
 }
 
+/* ---------- Ragic 式表格表單：分區標題、標籤左/輸入右、必填紅色 * ---------- */
+const FORM_LAYOUT={
+ defects:{sections:[['基本資訊',['location','category','priority','ownerId']],['任務詳情',['desc']],['處理紀錄',['found','due','fixed','status']]],required:['location','category','desc','ownerId','status'],wide:['desc']},
+ daily:{sections:[['基本資訊',['date','workerId','category','place']],['任務詳情',['item','detail','time','hours','qty']],['處理紀錄',['result','improveNote','status']]],required:['date','workerId','item','category','status'],wide:['item','detail','result','improveNote']},
+ purchases:{sections:[['基本資訊',['name','spec','qty','unit','price']],['任務詳情',['purpose','applicantId','urgency']],['處理紀錄',['status','note']]],required:['name','qty','price','applicantId','status'],wide:['purpose','note']},
+ supplies:{sections:[['基本資訊',['name','qty','safe','unit']],['存放資訊',['place','note']]],required:['name','qty'],wide:['note']},
+ lost:{sections:[['基本資訊',['name','foundDate','foundPlace']],['處理紀錄',['storage','status','note']]],required:['name','foundDate','status'],wide:['note']},
+ rentals:{sections:[['基本資訊',['name','code','borrower','status']],['租借紀錄',['out','due','back']]],required:['name','borrower','status'],wide:[]},
+ events:{sections:[['基本資訊',['title','category','place']],['時間資訊',['date','endDate','start','end']],['備註',['note']]],required:['title','date','category'],wide:['title','note']}
+};
+/* sections: [{title, cells:[{label, req, wide, html}]}] */
+function formTable(sections){
+ return sections.map(sec=>`<div class="fgrid"><div class="fsec">${esc(sec.title)}</div>`+
+  sec.cells.map(c=>`<div class="fcell${c.wide?' wide':''}"><div class="flab">${c.req?'<span class="req">*</span>':''}${esc(c.label)}</div><div class="fin">${c.html}</div></div>`).join('')+
+  `</div>`).join('');
+}
+
 /* ---------- 表單 ---------- */
 function openForm(html,onSubmit){
  const dlg=document.getElementById('dlg'),form=document.getElementById('form');
  form.innerHTML=html+`<div class="row"><button type="submit">儲存</button>
  <button type="button" class="ghost" onclick="document.getElementById('dlg').close()">取消</button></div>`;
- form.onsubmit=async e=>{e.preventDefault();await onSubmit(new FormData(form));dlg.close();save();render()};
+ form.onsubmit=async e=>{e.preventDefault();const ok=await onSubmit(new FormData(form));if(ok===false)return;dlg.close();save();render()};
  dlg.showModal();
 }
 function editRow(key,id){
  const m=MODULES[key],r=db[key].find(x=>x.id===id)||{};
  if(id?!can('edit',key,r):!can('create',key))return alert('無權限');
  const u=me(),canAssign=can('assign',key,r);
- openForm(`<h2>${id?'編輯':'新增'}${m.title}</h2>`+m.fields.map(([name,label,type,opts])=>{
+ const layout=FORM_LAYOUT[key]||{sections:[['基本資訊',m.fields.map(f=>f[0])]],required:[],wide:[]};
+ const fieldMap={};m.fields.forEach(f=>fieldMap[f[0]]=f);
+ const cellHtml=([name,label,type,opts])=>{
   let v=r[name];
   if(v===undefined||v===''){v=type==='date'?(key==='events'&&name==='endDate'?'':(key==='events'&&name==='date'&&presetEventDate?presetEventDate:today())):(type==='user'?u.id:'')}
   if(type==='user'){
-   if(!canAssign)return `<label>${label}</label><input value="${esc(userName(v)||u.name)}" disabled><input type="hidden" name="${name}" value="${esc(v||u.id)}">`;
-   return `<label>${label}</label><select name="${name}">${db.users.filter(x=>x.active).map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc(x.name)}（${ROLES[x.role]}）</option>`).join('')}</select>`;
+   if(!canAssign)return `<input value="${esc(userName(v)||u.name)}" disabled><input type="hidden" name="${name}" value="${esc(v||u.id)}">`;
+   return `<select name="${name}">${db.users.filter(x=>x.active).map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc(x.name)}（${ROLES[x.role]}）</option>`).join('')}</select>`;
   }
   if(type==='select'){
    let list=opts;
    if(key==='defects'&&name==='status'&&!can('accept',key,r))list=opts.filter(o=>o!=='已改善'||r.status==='已改善');
    if(key==='purchases'&&name==='status'&&!can('approve',key,r))list=['待核准'];
-   return `<label>${label}</label><select name="${name}">${list.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+   return `<select name="${name}">${list.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
   }
-  if(type==='textarea')return `<label>${label}</label><textarea name="${name}" rows="3">${esc(v)}</textarea>`;
-  return `<label>${label}</label><input name="${name}" type="${type}" value="${esc(v)}">`;
- }).join(''),fd=>{
+  if(type==='textarea')return `<textarea name="${name}" rows="3">${esc(v)}</textarea>`;
+  return `<input name="${name}" type="${type}" value="${esc(v)}">`;
+ };
+ const sections=layout.sections.map(([title,names])=>({title,
+  cells:names.filter(n=>fieldMap[n]).map(n=>({label:fieldMap[n][1],req:layout.required.includes(n),wide:layout.wide.includes(n)||fieldMap[n][2]==='textarea',html:cellHtml(fieldMap[n])}))}));
+ openForm(`<h2>${id?'編輯':'新增'}${m.title}</h2>`+formTable(sections),fd=>{
+  const missing=layout.required.filter(n=>!String(fd.get(n)??'').trim());
+  if(missing.length){alert('請填必填欄位：'+missing.map(n=>fieldMap[n][1]).join('、'));return false}
   const obj={id:id||uid()};m.fields.forEach(([n])=>obj[n]=fd.get(n));
   if(key==='defects')obj.owner=userName(obj.ownerId);
   if(key==='daily')obj.worker=userName(obj.workerId);
@@ -730,13 +780,18 @@ function delRow(key,id){
 function editCompliance(){
  if(!can('create','compliance'))return alert('無權限');
  const f=FOLDERS[folder];
- openForm(`<h2>新增${f.title}巡檢紀錄</h2>
- <label>檢查日期</label><input name="date" type="date" value="${today()}">
- <label>檢查人員</label><input name="inspector" type="text" value="${esc(me().name)}">
- <label>狀態</label><select name="status"><option>已完成</option><option>待處理</option></select>
- <label>勾選「有」的項目（未勾視為無）</label>
- ${f.items.map((i,n)=>`<label style="color:var(--ink)"><input type="checkbox" name="yes" value="${esc(i)}" style="width:auto"> ${n+1}. ${esc(i)}</label>`).join('')}
- <label>備註／改善措施</label><textarea name="note" rows="3"></textarea>`,fd=>{
+ const sections=[
+  {title:'基本資訊',cells:[
+   {label:'檢查日期',req:true,html:`<input name="date" type="date" value="${today()}">`},
+   {label:'檢查人員',req:true,html:`<input name="inspector" type="text" value="${esc(me().name)}">`},
+   {label:'狀態',req:true,html:`<select name="status"><option>已完成</option><option>待處理</option></select>`}]},
+  {title:'檢查項目（勾選「有」，未勾視為無）',cells:[
+   {label:'檢查項目',wide:true,html:`<div class="fchecks">${f.items.map((i,n)=>`<label><input type="checkbox" name="yes" value="${esc(i)}"> ${n+1}. ${esc(i)}</label>`).join('')}</div>`}]},
+  {title:'處理紀錄',cells:[
+   {label:'備註／改善措施',wide:true,html:`<textarea name="note" rows="3"></textarea>`}]}
+ ];
+ openForm(`<h2>新增${f.title}巡檢紀錄</h2>`+formTable(sections),fd=>{
+  if(!fd.get('date')||!String(fd.get('inspector')||'').trim()){alert('請填必填欄位：檢查日期、檢查人員');return false}
   db.compliance[folder].push({id:uid(),date:fd.get('date'),inspector:fd.get('inspector'),status:fd.get('status'),yes:fd.getAll('yes'),note:fd.get('note'),createdBy:me().id});
   logAct(`新增${f.title}巡檢紀錄`);
  });
