@@ -56,6 +56,28 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 details{margin-top:6px}details summary{cursor:pointer;color:var(--accent2);font-size:14px;padding:4px 0}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
 .notice{background:#fdf6e3;border:1px solid #ead9a8;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.7;margin:12px 0}
+.bigTitle{font-size:26px;margin:10px 0 6px}
+.segTabs{display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px;gap:5px;margin:6px 0 16px;box-shadow:0 1px 4px rgba(60,45,30,.06)}
+.segTabs button{flex:1;min-height:56px;border-radius:999px;background:none;color:var(--muted);font-size:17px;font-weight:700}
+.segTabs button.on{background:#1d1a16;color:#fff}
+.reportCard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 1px 5px rgba(60,45,30,.05)}
+.reportCard h3{font-size:20px;margin:0 0 10px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#5b7a63;margin-right:6px;vertical-align:middle}
+.dot.bad{background:var(--red)}
+.statusGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:15px;margin:10px 0}
+.calHead{display:flex;align-items:center;gap:8px;margin:8px 0 12px}
+.calHead .m{font-size:22px;font-weight:800;flex:1;text-align:center}
+.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.calDow{text-align:center;font-size:13px;color:var(--muted);font-weight:700;padding:4px 0}
+.calCell{background:#fff;border:1px solid var(--line);border-radius:12px;min-height:70px;padding:6px;cursor:pointer;overflow:hidden}
+.calCell.blank{background:transparent;border:0;cursor:default}
+.calCell.today{border:2px solid var(--accent)}
+.calCell.sel{background:#f7e9e2;outline:2px solid var(--accent)}
+.calCell .d{font-weight:800;font-size:15px}
+.calCell.today .d{color:var(--accent)}
+.calEv{display:block;background:var(--accent);color:#fff;border-radius:6px;font-size:11px;line-height:1.35;padding:1px 5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calEv.c2{background:var(--accent2)}.calEv.c3{background:var(--amber)}.calEv.c4{background:#5b7a63}
+@media(max-width:760px){.calCell{min-height:58px;padding:4px}.calEv{font-size:10px}}
 #loginWrap{max-width:440px;margin:6vh auto;padding:16px}
 #loginWrap .card{padding:24px}
 .loginTabs{display:flex;gap:10px;margin:16px 0 6px}
@@ -74,7 +96,7 @@ details{margin-top:6px}details summary{cursor:pointer;color:var(--accent2);font-
 const KEY='321-backend-v1', SKEY='321-backend-session';
 let db=JSON.parse(localStorage.getItem(KEY)||'null')||{};
 /* 資料遷移：保留舊版所有紀錄，補上新模組欄位 */
-['defects','supplies','lost','rentals','daily','users','activity','purchases'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
+['defects','supplies','lost','rentals','daily','users','activity','purchases','events'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
 if(!db.compliance)db.compliance={};
 ['dengue','hanta','maintenance'].forEach(k=>{if(!Array.isArray(db.compliance[k]))db.compliance[k]=[]});
 if(!db.users.length)db.users.push({id:'admin',name:'管理員',title:'系統管理員',role:'admin',contact:'',active:true,pinHash:null});
@@ -103,6 +125,11 @@ function can(act,key,row){
    if(act==='edit'||act==='delete')return !!row&&(row.createdBy===u.id||row.applicantId===u.id)&&(row.status==='待核准'||row.status==='退回');
    return false; /* 核准/退回/採購狀態限主管以上 */
   }
+  if(key==='events'){
+   if(act==='create')return true;
+   if(act==='edit'||act==='delete')return !!row&&row.createdBy===u.id;
+   return false;
+  }
   if(key!=='daily'&&key!=='defects')return false;
   if(act==='create')return true;
   if(act==='edit'||act==='delete'||act==='status')return !!row&&(row.createdBy===u.id||row.workerId===u.id||row.ownerId===u.id);
@@ -129,6 +156,7 @@ const MODULES={
  lost:{title:'遺失物',fields:[['name','物品名稱','text'],['foundDate','拾獲日期','date'],['foundPlace','拾獲地點','text'],['storage','保管位置','text'],['status','狀態','select',['保管中','已通知','已歸還','已銷毀']],['note','備註','text']],head:r=>r.name,meta:r=>[r.foundDate,r.foundPlace,'保管：'+(r.storage||'-'),r.note]},
  rentals:{title:'租借品',fields:[['name','物品名稱','text'],['code','編號','text'],['borrower','借用人','text'],['out','借出日期','date'],['due','預計歸還','date'],['back','歸還日期','date'],['status','狀態','select',['可借用','借出中','維修中']]],head:r=>r.name,meta:r=>[r.code,'借用人：'+(r.borrower||'-'),'借出：'+(r.out||'-')+'／預計歸還：'+(r.due||'-')+'／歸還：'+(r.back||'-')]},
  daily:{title:'每日工作記錄表',fields:[['date','日期','date'],['workerId','工作人員','user'],['item','工作項目','text'],['detail','細項說明','textarea'],['category','類別','select',['巡檢','清潔','維修','行政','活動支援','請購','其他']],['place','地點','text'],['time','預計／實際時間','text'],['hours','工時（小時）','number'],['qty','數量','text'],['result','處理情形','textarea'],['improveNote','待改善原因／後續處理','textarea'],['status','狀態','select',['待處理','進行中','已完成','待改善']]],head:r=>r.item,meta:r=>[r.date,r.worker,r.category,r.place,r.detail,r.result,r.status==='待改善'&&r.improveNote?'待改善：'+r.improveNote:'']},
+ events:{title:'行事曆事件',fields:[['title','標題','text'],['date','日期','date'],['endDate','結束日期','date'],['start','開始時間','time'],['end','結束時間','time'],['category','類別','select',['園區活動','巡檢排程','重要日期','其他']],['place','地點','text'],['note','備註','textarea']],head:r=>r.title,meta:r=>[(r.date||'')+(r.endDate&&r.endDate!==r.date?' ～ '+r.endDate:''),[r.start,r.end].filter(Boolean).join('～'),r.category,r.place,r.note]},
  purchases:{title:'請購物品',fields:[['name','物品名稱','text'],['spec','規格','text'],['qty','數量','number'],['unit','單位','text'],['price','預估單價（元）','number'],['purpose','用途／地點','text'],['applicantId','申請人','user'],['urgency','急迫程度','select',['一般','急件','非常急']],['status','狀態','select',['待核准','已核准','已採購','已到貨','退回']],['note','備註','textarea']],head:r=>r.name,meta:r=>[r.spec,`數量 ${r.qty||0} ${r.unit||''} × 單價 ${r.price||0} 元＝總價 ${purchaseTotal(r)} 元`,r.purpose,'申請人：'+(r.applicant||'-'),r.urgency,r.note]}
 };
 const FOLDERS={
@@ -233,7 +261,7 @@ function logout(){
 }
 
 /* ---------- 主版面 ---------- */
-const NAV=[['home','今日工作','🏠'],['defects','缺失','⚠️'],['daily','每日工作','📋'],['purchases','請購','🛒'],['supplies','備品','📦'],['lost','遺失物','🔍'],['rentals','租借','🔑'],['compliance','文化局備查','📁'],['users','人員管理','👥']];
+const NAV=[['home','今日工作','🏠'],['defects','缺失','⚠️'],['daily','每日工作','📋'],['calendar','行事曆','📅'],['purchases','請購','🛒'],['supplies','備品','📦'],['lost','遺失物','🔍'],['rentals','租借','🔑'],['compliance','文化局備查','📁'],['users','人員管理','👥']];
 function render(){
  const u=me();
  if(!u)return renderLogin();
@@ -252,6 +280,7 @@ function render(){
  if(tab==='home')renderHome(app);
  else if(tab==='compliance')renderCompliance(app);
  else if(tab==='daily')renderDaily(app);
+ else if(tab==='calendar')renderCalendar(app);
  else if(tab==='purchases')renderPurchases(app);
  else if(tab==='users')renderUsers(app);
  else renderModule(app,tab);
@@ -384,14 +413,115 @@ function renderModule(app,key){
 }
 function adjust(id,d){const r=db.supplies.find(x=>x.id===id);if(!can('edit','supplies',r))return;r.qty=Math.max(0,Number(r.qty||0)+d);logAct(`備品「${r.name}」數量調整為 ${r.qty}`);save();render()}
 
+
+/* ---------- 行事曆 ---------- */
+let calCursor=today().slice(0,7), calSelected=today(), presetEventDate=null;
+const EVENT_CATS=['園區活動','巡檢排程','重要日期','其他'];
+function eventsOn(date){
+ return db.events.filter(r=>r.date&&r.date<=date&&(r.endDate||r.date)>=date)
+  .sort((a,b)=>String(a.start||'').localeCompare(String(b.start||''))||String(a.title).localeCompare(String(b.title)));
+}
+function upcomingEvents(days){
+ const end=new Date(today()+'T00:00:00');end.setDate(end.getDate()+days);
+ const endStr=end.toISOString().slice(0,10);
+ return db.events.filter(r=>(r.endDate||r.date)>=today()&&r.date<=endStr)
+  .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:String(a.start||'').localeCompare(String(b.start||'')));
+}
+function calShift(n){
+ const[y,m]=calCursor.split('-').map(Number);
+ const d=new Date(y,m-1+n,1);
+ calCursor=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();
+}
+function calToday(){calCursor=today().slice(0,7);calSelected=today();render()}
+function calSelect(date){calSelected=date;calCursor=date.slice(0,7);render()}
+function editEventOn(date){presetEventDate=date;editRow('events')}
+function eventRow(r){
+ const cls=r.category==='巡檢排程'?'blue':r.category==='重要日期'?'amber':r.category==='園區活動'?'green':'';
+ return `<div class="item"><h3>${esc(r.title)}${tag(r.category,cls)}</h3>
+ <div class="meta">${esc(r.date)}${r.endDate&&r.endDate!==r.date?' ～ '+esc(r.endDate):''}${r.start?'　'+esc(r.start)+(r.end?'～'+esc(r.end):''):''}${r.place?'<br>地點：'+esc(r.place):''}${r.note?'<br>'+esc(r.note).replace(/\n/g,'<br>'):''}${r.createdByName?'<br>建立：'+esc(r.createdByName):''}</div>
+ <div class="row">${can('edit','events',r)?`<button class="small ghost" onclick="editRow('events','${r.id}')">編輯</button>`:''}
+ ${can('delete','events',r)?`<button class="small ghost" onclick="delRow('events','${r.id}')">刪除</button>`:''}</div></div>`;
+}
+function renderCalendar(app){
+ const[y,m]=calCursor.split('-').map(Number);
+ const first=new Date(y,m-1,1),startDow=first.getDay();
+ const daysInMonth=new Date(y,m,0).getDate();
+ const catCls=c=>c==='巡檢排程'?' c2':c==='重要日期'?' c3':c==='園區活動'?' c4':'';
+ let cells=['日','一','二','三','四','五','六'].map(d=>`<div class="calDow">${d}</div>`).join('');
+ for(let i=0;i<startDow;i++)cells+='<div class="calCell blank"></div>';
+ for(let d=1;d<=daysInMonth;d++){
+  const ds=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const evs=eventsOn(ds);
+  cells+=`<div class="calCell${ds===today()?' today':''}${ds===calSelected?' sel':''}" onclick="calSelect('${ds}')">
+   <span class="d">${d}</span>${ds===today()?tag('今天','red'):''}
+   ${evs.slice(0,2).map(r=>`<span class="calEv${catCls(r.category)}">${esc(r.title)}</span>`).join('')}
+   ${evs.length>2?`<span class="meta">+${evs.length-2} 件</span>`:''}</div>`;
+ }
+ const dayEvents=eventsOn(calSelected),up=upcomingEvents(30);
+ app.innerHTML=`<h2 class="bigTitle">📅 行事曆</h2>
+ <p class="meta">園區活動、巡檢排程與重要日期。主管／管理員可新增編輯刪除全部事件；人員可新增並管理自己的事件；唯讀只能查看。</p>
+ <div class="calHead"><button class="ghost" onclick="calShift(-1)">← 上月</button>
+ <div class="m">${y} 年 ${m} 月</div>
+ <button class="ghost" onclick="calToday()">回到今天</button>
+ <button class="ghost" onclick="calShift(1)">下月 →</button></div>
+ <div class="calGrid">${cells}</div>
+ <h3 class="sec">${calSelected} 事件（${dayEvents.length}）</h3>
+ <div class="row">${can('create','events')?`<button onclick="editEventOn('${calSelected}')">＋ 新增事件</button>`:''}
+ ${can('export','events')?`<button class="ghost" onclick="exportCSV('events')">匯出 CSV</button>`:''}</div>
+ ${dayEvents.length?dayEvents.map(eventRow).join(''):'<div class="empty">這天尚無事件。</div>'}
+ <h3 class="sec">未來 30 天事件（${up.length}）</h3>
+ ${up.length?up.map(eventRow).join(''):'<div class="empty">未來 30 天尚無事件。</div>'}`;
+}
+
+/* ---------- 每週巡檢報告／每日工作（截圖樣式） ---------- */
+let dailyView='weekly';
+function setDailyView(v){dailyView=v==='weekly'?'weekly':'daily';render()}
+function segTabsHtml(){
+ return `<div class="segTabs">
+ <button class="${dailyView==='weekly'?'on':''}" onclick="setDailyView('weekly')">📋 每週巡檢報告</button>
+ <button class="${dailyView==='daily'?'on':''}" onclick="setDailyView('daily')">✏️ 每日工作</button></div>`;
+}
+function renderWeeklyReport(app){
+ const[mon,sun]=weekOfOffset();
+ const st=computeWeekStats(db.daily,mon,sun,db.defects);
+ const u=me();
+ const openByCat=c=>db.defects.filter(r=>r.category===c&&r.status!=='已改善').length;
+ const sections=[['環境清潔',openByCat('環境')],['植栽',0],['設備保養',openByCat('設備')],['建築物保養',openByCat('建築')]];
+ const weekDefects=db.defects.filter(r=>r.found>=mon&&r.found<=sun);
+ const status=sun<today()?'完成':'草稿';
+ app.innerHTML=`${segTabsHtml()}
+ <h2 class="bigTitle">📋 每週園區巡檢報告</h2>
+ <p class="meta">含每日工作與缺失匯整，供主管與文化局備查</p>
+ <div class="row"><button class="small ghost" onclick="shiftWeek(-1)">← 上週</button>
+ <button class="small ghost" onclick="weekOffset=0;render()">本週</button>
+ <button class="small ghost" onclick="shiftWeek(1)">下週 →</button>
+ ${can('export','daily')?`<button class="small" onclick="exportWeekCSV()">匯出週統計 CSV</button>
+ <button class="small ghost" onclick="copyWeekText()">複製統計文字</button>`:''}</div>
+ <div class="reportCard">
+ <h3>${mon.slice(0,4)} 年 ${mon.slice(5).replace('-','/')} – ${sun.slice(5).replace('-','/')} 園區巡檢報告 ${tag(status,status==='完成'?'green':'amber')}</h3>
+ <div class="statusGrid">${sections.map(([n,c])=>`<div><span class="dot${c?' bad':''}"></span>${n}　${c?`待改善 ${c} 件`:'正常'}</div>`).join('')}</div>
+ <div class="meta">巡檢人：${esc(u.title?u.title+'：':'')}${esc(u.name)}<br>
+ 本週每日工作 ${st.total} 項（已完成 ${st.done}、進行中 ${st.doing}、待改善 ${st.improve}，完成率 ${st.rate}%）<br>
+ 本週新增缺失 ${weekDefects.length} 件，全部待改善缺失 ${st.defectImprove} 件<br>
+ 後台版不含巡檢照片，照片請至 321 空間巡檢報告查看。</div>
+ <div class="row"><button onclick="setDailyView('daily')">查看／新增每日工作</button>
+ <button class="ghost" onclick="go('defects')">查看缺失記錄</button></div>
+ </div>
+ <h3 class="sec">本週每日工作摘要</h3>
+ ${st.week.length?st.week.map(r=>`<div class="item ${r.status==='待改善'?'urgent':''}"><h3>${esc(r.item)}${tag(r.status,r.status==='已完成'?'green':r.status==='待改善'?'amber':r.status==='進行中'?'blue':'')}</h3>
+ <div class="meta">${esc(r.date)}／${esc(r.worker||'-')}／${esc(r.category)}／${esc(r.place||'-')}${r.detail?'<br>細項：'+esc(r.detail):''}</div></div>`).join('')
+ :'<div class="empty">本週尚無每日工作紀錄，點上方「每日工作」新增。</div>'}`;
+}
+
 function renderDaily(app){
+ if(dailyView==='weekly')return renderWeeklyReport(app);
  const rows=[...db.daily].sort((a,b)=>a.date<b.date?1:-1);
  const [mon,sun]=weekOfOffset();
  const st=computeWeekStats(db.daily,mon,sun,db.defects);
  const byDate={};st.week.forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r)});
  const maxDay=Math.max(1,...st.days.map(d=>d.total));
  const stCls=x=>x==='已完成'?'green':x==='待改善'?'amber':x==='進行中'?'blue':'';
- app.innerHTML=`<h2>每日工作記錄表</h2><div class="row">
+ app.innerHTML=`${segTabsHtml()}<h2 class="bigTitle">✏️ 每日工作</h2><p class="meta">每日工作細項、狀態與週工作統計表</p><div class="row">
  ${can('create','daily')?`<button onclick="editRow('daily')">＋ 新增今日工作</button>`:''}
  ${can('export','daily')?`<button class="ghost" onclick="exportCSV('daily')">匯出 CSV</button>`:''}</div>
  ${rows.length?rows.map(r=>`<div class="item ${r.status==='待改善'?'urgent':''}"><h3>${esc(r.item)}${tag(r.status,stCls(r.status))}</h3>
@@ -568,7 +698,7 @@ function editRow(key,id){
  const u=me(),canAssign=can('assign',key,r);
  openForm(`<h2>${id?'編輯':'新增'}${m.title}</h2>`+m.fields.map(([name,label,type,opts])=>{
   let v=r[name];
-  if(v===undefined||v===''){v=type==='date'?today():(type==='user'?u.id:'')}
+  if(v===undefined||v===''){v=type==='date'?(key==='events'&&name==='endDate'?'':(key==='events'&&name==='date'&&presetEventDate?presetEventDate:today())):(type==='user'?u.id:'')}
   if(type==='user'){
    if(!canAssign)return `<label>${label}</label><input value="${esc(userName(v)||u.name)}" disabled><input type="hidden" name="${name}" value="${esc(v||u.id)}">`;
    return `<label>${label}</label><select name="${name}">${db.users.filter(x=>x.active).map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc(x.name)}（${ROLES[x.role]}）</option>`).join('')}</select>`;
@@ -586,6 +716,7 @@ function editRow(key,id){
   if(key==='defects')obj.owner=userName(obj.ownerId);
   if(key==='daily')obj.worker=userName(obj.workerId);
   if(key==='purchases'){obj.applicant=userName(obj.applicantId);if(!can('approve','purchases',r))obj.status=(id&&(r.status==='待核准'||r.status==='退回'))?'待核准':'待核准'}
+  if(key==='events'){if(!obj.endDate)obj.endDate=obj.date;if(obj.endDate<obj.date)obj.endDate=obj.date;presetEventDate=null}
   obj.updatedAt=new Date().toISOString();
   if(id){Object.assign(r,obj);logAct(`編輯${m.title}「${m.head(r)}」`)}
   else{obj.createdBy=u.id;obj.createdByName=u.name;db[key].push(obj);logAct(`新增${m.title}「${m.head(obj)}」`)}
